@@ -4,6 +4,22 @@ All notable user-visible changes to Eye2Find. Versions follow
 [Semantic Versioning](https://semver.org/). Each version also has a GitHub Release with its
 jar attached and a matching Git tag.
 
+## [1.1.2] - 2026-12-20
+
+[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.2) ·
+[Download eye2find-1.1.2.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar)
+
+### Changed
+
+- New pixel-art mod icon built around Minecraft's actual 16×16 Eye of Ender item texture,
+  scaled 3× inside a hand-built flat 64px pixel badge. The badge adds amber/aqua
+  triangulation bearings, throw-point gems, a 1px dark sprite outline, and a flat
+  two-tone background — no gradients, glows, blurs, or sparkles.
+- `tools/generate_icon.py` now reproducibly builds the icon from
+  `tools/icon_assets/ender_eye.png`; README adds an icon credit note.
+
+No gameplay, config, or compatibility changes. Requirements are unchanged from 1.1.1.
+
 ## [1.1.1] - 2026-12-20
 
 [Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.1) ·

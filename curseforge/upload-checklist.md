@@ -1,14 +1,16 @@
-# Eye2Find 1.1.1 — CurseForge upload checklist
+# Eye2Find 1.1.2 — CurseForge update checklist
 
-Prepared from the v1.1.1 GitHub release. The project-creation wizard is at
-<https://authors.curseforge.com/#/projects/create>.
+Prepared from the v1.1.2 GitHub release. The Eye2Find project already exists on
+CurseForge and file 1.1.1 was submitted for review; use the values below to update the
+project logo and upload the 1.1.2 file. General, Description, and License fields stay the
+same.
 
 ## General tab
 
 | Field | Value |
 |---|---|
 | Project name | `Eye2Find` |
-| Logo | `src/main/resources/assets/eye2find/icon.png` (128×128; already uploaded in the open wizard) |
+| Logo | `src/main/resources/assets/eye2find/icon.png` (128×128 pixel badge using the vanilla Eye of Ender texture — replace the project logo with this file) |
 | Summary | `Find strongholds by triangulating Eye of Ender throws; click-to-copy coordinates in chat.` |
 | Class | `Mods` |
 | Main category | `Utility & QoL` (preferred); `Miscellaneous` is the safe fallback if it is unavailable |
@@ -34,22 +36,22 @@ you press **Next**.
   `https://github.com/Lui-CEXcup/eye2find/blob/main/LICENSE`.
 - The project's `LICENSE` file is already MIT.
 
-## First file upload
+## 1.1.2 file upload
 
-After the project exists, open **Files → Upload File**.
+Open the existing Eye2Find project, then **Files → Upload File**.
 
 | File field | Value |
 |---|---|
-| File | `dist/eye2find-1.1.1.jar` (103,915 bytes) |
-| Display name | `Eye2Find 1.1.1` |
+| File | `dist/eye2find-1.1.2.jar` (74,838 bytes) |
+| Display name | `Eye2Find 1.1.2` |
 | Release type | `Release` |
 | Minecraft version | `1.21.11` (select only 1.21.11) |
 | Mod loader | `Fabric` |
 | Environment | `Client` only (Eye2Find is client-side; it is not needed on servers) |
-| Changelog | `curseforge/changelog-1.1.1.md` |
+| Changelog | `curseforge/changelog-1.1.2.md` |
 
 SHA-256 of the jar:
-`132B012CDA5D1DCA57A79CF4D1AC73DF68E8CDA2DCB1C93D8E9A5236620C3538`
+`DFF1E630E2F806022B190E6484369BB6A52F14D33A6B9FF59A1E071066F4CBC5`
 
 ### Dependencies / relations
 
@@ -81,7 +83,8 @@ for players but is not needed for the file upload.
 
 ## After submission
 
-- New projects/files may be reviewed by CurseForge moderation before they appear publicly.
-- Keep the GitHub Release for v1.1.1 as the changelog/source link.
+- New projects/files, and logo changes, may be reviewed by CurseForge moderation before
+  they appear publicly.
+- Keep the GitHub Release for v1.1.2 as the changelog/source link.
 - For later updates, upload a new file to the same CurseForge project; do not create a new
   project. GitHub keeps the complete version history and old jars.

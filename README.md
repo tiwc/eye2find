@@ -11,7 +11,7 @@ Repository: [Lui-CEXcup/eye2find](https://github.com/Lui-CEXcup/eye2find)
 
 ## Download
 
-**Latest release: Eye2Find 1.1.1** — **[Download eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar)**
+**Latest release: Eye2Find 1.1.2** — **[Download eye2find-1.1.2.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar)**
 
 [All releases](https://github.com/Lui-CEXcup/eye2find/releases) ·
 [Changelog](CHANGELOG.md) ·
@@ -19,11 +19,12 @@ Repository: [Lui-CEXcup/eye2find](https://github.com/Lui-CEXcup/eye2find)
 
 | Version | Jar | Notes |
 |---|---|---|
-| **1.1.1** (latest) | [eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar) | Current release. Refreshed icon; no Framework needed; six languages. |
+| **1.1.2** (latest) | [eye2find-1.1.2.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar) | Current release. Pixel-art icon using the vanilla Eye of Ender texture; no Framework needed; six languages. |
+| 1.1.1 | [eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar) | Flat-colour icon refresh; no Framework needed; six languages. |
 | 1.1.0 | [eye2find-1.1.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar) | First Framework-free release; six languages. |
 | 1.0.0 | [eye2find-1.0.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.0.0/eye2find-1.0.0.jar) | Original release. **Requires Framework 0.13.6+** for its config system. |
 
-Every version has a GitHub Release and a matching Git tag (`v1.1.1`, `v1.1.0`, `v1.0.0`), so older
+Every version has a GitHub Release and a matching Git tag (`v1.1.2`, `v1.1.1`, `v1.1.0`, `v1.0.0`), so older
 jars and source code stay accessible. If you are not sure which file to download, choose
 the top row or the **Latest** release on the Releases page.
 
@@ -77,7 +78,7 @@ Configured. Eye2Find manages its own config file and does not require Framework.
    [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) 2.7.4+ and
    [Mod Menu](https://modrinth.com/mod/modmenu) (or
    [Catalogue](https://www.curseforge.com/minecraft/mc-mods/catalogue)) in `mods`.
-4. Download [eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar)
+4. Download [eye2find-1.1.2.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar)
    and put it in the same `mods` folder.
 5. Start the game with the Fabric profile.
 
@@ -349,8 +350,8 @@ The first build downloads Configured 2.7.4 (compile-only plus dev runtime) from 
 It is optional for players and is not declared as a required dependency. Framework is not
 used.
 
-The remapped mod jar is written to `build/libs/eye2find-1.1.1.jar` and copied to
-`dist/eye2find-1.1.1.jar` by the `distJar` task. Run the pure-Java test suite with:
+The remapped mod jar is written to `build/libs/eye2find-1.1.2.jar` and copied to
+`dist/eye2find-1.1.2.jar` by the `distJar` task. Run the pure-Java test suite with:
 
 ```powershell
 .\gradlew.bat test
@@ -385,7 +386,7 @@ also verified a Configured edit being saved and reloaded.
 - **[GitHub Releases](https://github.com/Lui-CEXcup/eye2find/releases)** is the download
   page. Each release has a versioned jar attached and a short note explaining requirements
   and changes.
-- **Git tags** (`v1.1.1`, `v1.1.0`, `v1.0.0`) mark the exact released source. Select a tag on GitHub
+- **Git tags** (`v1.1.2`, `v1.1.1`, `v1.1.0`, `v1.0.0`) mark the exact released source. Select a tag on GitHub
   (or run `git checkout v1.0.0`) to see the old version; old jars stay attached to their
   releases even when the file is removed from `main`.
 - **`main`** is the current development line. The [dist](dist) folder in the repository
@@ -407,7 +408,8 @@ src/main/resources/                    fabric.mod.json, icon, lang labels
 src/test/java/                         JUnit 5 tests
 config/eye2find-client.toml            Default config reference
 tools/generate_icon.py                 Reproducible icon generator
-dist/eye2find-1.1.1.jar                Ready-to-install mod
+tools/icon_assets/ender_eye.png        Vanilla Eye of Ender texture used by the icon generator
+dist/eye2find-1.1.2.jar                Ready-to-install mod
 CHANGELOG.md                           Version history shown on release pages
 ```
 
@@ -427,6 +429,16 @@ CHANGELOG.md                           Version history shown on release pages
   mod asks you to throw another eye.
 - Eye2Find is a client-side convenience mod. It does not alter how Eyes of Ender work or
   bypass server rules.
+
+## Icon credit
+
+The mod icon is original pixel-badge artwork built around Minecraft's Eye of Ender
+item texture (`assets/minecraft/textures/item/ender_eye.png`, Minecraft Java 1.21.11),
+scaled 3x and included beside the generator at
+[`tools/icon_assets/ender_eye.png`](tools/icon_assets/ender_eye.png). Minecraft assets
+are © Mojang Studios / Microsoft and are not covered by Eye2Find's MIT license. The rest
+of the badge (layout, bearings, throw-point gems, border, and outline) is original artwork
+authored in [`tools/generate_icon.py`](tools/generate_icon.py).
 
 ## License
 
