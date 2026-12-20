@@ -76,7 +76,7 @@ class TranslationFilesTest {
 	}
 
 	private static Map<String, String> read(String locale) throws IOException {
-		JsonElement parsed = JsonParser.parseString(Files.readString(LANG_DIR.resolve(locale + ".json")));
+		JsonElement parsed = new JsonParser().parse(Files.readString(LANG_DIR.resolve(locale + ".json")));
 		JsonObject object = parsed.getAsJsonObject();
 		Map<String, String> values = new LinkedHashMap<>();
 		for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
