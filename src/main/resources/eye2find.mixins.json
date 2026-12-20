@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "dev.eye2find.client.mixin",
+	"compatibilityLevel": "JAVA_8",
+	"client": [
+		"LocalPlayerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

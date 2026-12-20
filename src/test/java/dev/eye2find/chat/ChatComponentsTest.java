@@ -11,18 +11,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.network.chat.TranslatableComponent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -36,8 +35,8 @@ class ChatComponentsTest {
 		}
 		Language.inject(new Language() {
 			@Override
-			public String getOrDefault(String key, String fallback) {
-				return translations.getOrDefault(key, fallback);
+			public String getOrDefault(String key) {
+				return translations.getOrDefault(key, key);
 			}
 
 			@Override
@@ -46,13 +45,13 @@ class ChatComponentsTest {
 			}
 
 			@Override
-			public boolean isDefaultRightToLeft() {
+			public boolean requiresReordering() {
 				return false;
 			}
 
 			@Override
-			public FormattedCharSequence getVisualOrder(FormattedText text) {
-				return FormattedCharSequence.forward(text.getString(), Style.EMPTY);
+			public String reorder(String text, boolean rightToLeft) {
+				return text;
 			}
 		});
 	}
@@ -61,8 +60,8 @@ class ChatComponentsTest {
 		if (predicate.test(root)) {
 			return root;
 		}
-		if (root.getContents() instanceof TranslatableContents translatable) {
-			for (Object argument : translatable.getArgs()) {
+		if (root instanceof TranslatableComponent) {
+			for (Object argument : ((TranslatableComponent) root).getArgs()) {
 				if (argument instanceof Component child) {
 					Component found = find(child, predicate);
 					if (found != null) {
@@ -78,6 +77,23 @@ class ChatComponentsTest {
 			}
 		}
 		return null;
+	}
+
+	private static void collect(Component root, java.util.function.Predicate<Component> predicate,
+			List<Component> out) {
+		if (predicate.test(root)) {
+			out.add(root);
+		}
+		if (root instanceof TranslatableComponent) {
+			for (Object argument : ((TranslatableComponent) root).getArgs()) {
+				if (argument instanceof Component child) {
+					collect(child, predicate, out);
+				}
+			}
+		}
+		for (Component child : root.getSiblings()) {
+			collect(child, predicate, out);
+		}
 	}
 
 	@Test
@@ -104,17 +120,19 @@ class ChatComponentsTest {
 	void estimatedCoordinatesCopyAsSpaceSeparatedXAndZ() {
 		MutableComponent estimate = ChatComponents.estimate(1584L, -112L, 0.6, "en_us");
 		Component coordinates = find(estimate,
-				child -> child.getStyle().getClickEvent() instanceof ClickEvent.CopyToClipboard);
+				child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD);
 		assertNotNull(coordinates);
 		assertEquals("X 1584, Z -112", coordinates.getString());
 		assertTrue(coordinates.getStyle().isUnderlined());
-		ClickEvent.CopyToClipboard copy = assertInstanceOf(ClickEvent.CopyToClipboard.class,
-				coordinates.getStyle().getClickEvent());
-		assertEquals("1584 -112", copy.value());
+		ClickEvent copy = assertInstanceOf(ClickEvent.class, coordinates.getStyle().getClickEvent());
+		assertEquals(ClickEvent.Action.COPY_TO_CLIPBOARD, copy.getAction());
+		assertEquals("1584 -112", copy.getValue());
 
-		HoverEvent.ShowText showText = assertInstanceOf(HoverEvent.ShowText.class,
-				coordinates.getStyle().getHoverEvent());
-		assertEquals("Click to copy: 1584 -112", showText.value().getString());
+		HoverEvent showText = assertInstanceOf(HoverEvent.class, coordinates.getStyle().getHoverEvent());
+		assertEquals(HoverEvent.Action.SHOW_TEXT, showText.getAction());
+		assertEquals("Click to copy: 1584 -112",
+				showText.getValue(HoverEvent.Action.SHOW_TEXT).getString());
 	}
 
 	@Test
@@ -136,13 +154,13 @@ class ChatComponentsTest {
 		assertNotNull(action.getStyle().getColor());
 		assertEquals(ChatFormatting.GREEN.getColor(), action.getStyle().getColor().getValue());
 
-		ClickEvent.RunCommand run = assertInstanceOf(ClickEvent.RunCommand.class,
-				action.getStyle().getClickEvent());
-		assertEquals("/eye2find confirm 42", run.command());
+		ClickEvent run = assertInstanceOf(ClickEvent.class, action.getStyle().getClickEvent());
+		assertEquals(ClickEvent.Action.RUN_COMMAND, run.getAction());
+		assertEquals("/eye2find confirm 42", run.getValue());
 
-		HoverEvent.ShowText showText = assertInstanceOf(HoverEvent.ShowText.class,
-				action.getStyle().getHoverEvent());
-		assertEquals("Count this throw as Eye 3", showText.value().getString());
+		HoverEvent showText = assertInstanceOf(HoverEvent.class, action.getStyle().getHoverEvent());
+		assertEquals(HoverEvent.Action.SHOW_TEXT, showText.getAction());
+		assertEquals("Count this throw as Eye 3", showText.getValue(HoverEvent.Action.SHOW_TEXT).getString());
 	}
 
 	@Test
@@ -179,5 +197,67 @@ class ChatComponentsTest {
 		assertEquals("±3 blocks", ChatComponents.marginComponent(3.0, "en_us").getString());
 		assertEquals("±11 blocks", ChatComponents.marginComponent(10.2, "en_us").getString());
 		assertFalse(ChatComponents.marginComponent(2.0, "en_us").getString().contains("block."));
+	}
+
+	@Test
+	void estimateWithNetherAddsASecondClickableCoordinatePair() {
+		ChatComponents.Display display = new ChatComponents.Display(true, 8.0, 0, true);
+		MutableComponent estimate = ChatComponents.estimate(1584.0, -112.0, 0.6, "en_us", display);
+		assertEquals("[Eye2Find] Stronghold estimate — X 1584, Z -112 (±1 block) · Nether X 198, Z -14.",
+				estimate.getString());
+
+		List<Component> clickables = new ArrayList<>();
+		collect(estimate, child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD,
+				clickables);
+		assertEquals(2, clickables.size());
+		assertEquals("X 1584, Z -112", clickables.get(0).getString());
+		assertEquals("1584 -112", clickables.get(0).getStyle().getClickEvent().getValue());
+		assertEquals("X 198, Z -14", clickables.get(1).getString());
+		assertEquals("198 -14", clickables.get(1).getStyle().getClickEvent().getValue());
+		HoverEvent hover = clickables.get(1).getStyle().getHoverEvent();
+		assertEquals("Click to copy: 198 -14",
+				hover.getValue(HoverEvent.Action.SHOW_TEXT).getString());
+	}
+
+	@Test
+	void precisionAndDivisorCustomizeEstimateAndCopyPayloads() {
+		ChatComponents.Display display = new ChatComponents.Display(true, 4.0, 2, true);
+		MutableComponent estimate = ChatComponents.estimate(1585.75, -112.04, 2.0, "en_us", display);
+		assertEquals("[Eye2Find] Stronghold estimate — X 1585.75, Z -112.04 (±2 blocks) · Nether X 396.44, Z -28.01.",
+				estimate.getString());
+
+		List<Component> clickables = new ArrayList<>();
+		collect(estimate, child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD,
+				clickables);
+		assertEquals(2, clickables.size());
+		assertEquals("1585.75 -112.04", clickables.get(0).getStyle().getClickEvent().getValue());
+		assertEquals("396.44 -28.01", clickables.get(1).getStyle().getClickEvent().getValue());
+	}
+
+	@Test
+	void clickToCopyCanBeDisabledWithoutChangingTheText() {
+		ChatComponents.Display display = new ChatComponents.Display(true, 8.0, 0, false);
+		MutableComponent estimate = ChatComponents.estimate(1584.0, -112.0, 0.6, "en_us", display);
+		assertEquals("[Eye2Find] Stronghold estimate — X 1584, Z -112 (±1 block) · Nether X 198, Z -14.",
+				estimate.getString());
+		assertNull(find(estimate, child -> child.getStyle().getClickEvent() != null));
+		Component coordinates = find(estimate, child -> child.getString().equals("X 1584, Z -112"));
+		assertNotNull(coordinates);
+		assertFalse(coordinates.getStyle().isUnderlined());
+		assertNull(coordinates.getStyle().getHoverEvent());
+	}
+
+	@Test
+	void coordinateFormattingHandlesPrecisionAndNegativeZero() {
+		assertEquals("1584", ChatComponents.formatCoordinate(1584.4, 0));
+		assertEquals("-112", ChatComponents.formatCoordinate(-112.4, 0));
+		assertEquals("0", ChatComponents.formatCoordinate(-0.4, 0));
+		assertEquals("1584.3", ChatComponents.formatCoordinate(1584.25, 1));
+		assertEquals("-112.1", ChatComponents.formatCoordinate(-112.06, 1));
+		assertEquals("0.0", ChatComponents.formatCoordinate(-0.04, 1));
+		assertEquals("1584.25", ChatComponents.formatCoordinate(1584.25, 2));
+		assertEquals("0.00", ChatComponents.formatCoordinate(-0.004, 2));
 	}
 }
