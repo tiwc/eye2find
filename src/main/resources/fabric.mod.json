@@ -20,9 +20,9 @@
 		]
 	},
 	"custom": {
-		"framework": {
-			"configs": [
-				"dev.eye2find.config.Eye2FindConfig"
+		"configured": {
+			"providers": [
+				"dev.eye2find.integration.configured.Eye2FindConfiguredProvider"
 			]
 		}
 	},
@@ -30,8 +30,7 @@
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~1.21.11",
 		"java": ">=21",
-		"fabric-api": "*",
-		"framework": ">=0.13.6"
+		"fabric-api": "*"
 	},
 	"recommends": {
 		"configured": "*"

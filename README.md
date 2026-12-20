@@ -23,7 +23,10 @@ Repository: [Lui-CEXcup/eye2find](https://github.com/Lui-CEXcup/eye2find)
 - Ignores other players' eyes, needs no server install, and uses no custom rendering or
   client mixins.
 - Has a real TOML config at `config/eye2find-client.toml`, editable in-game by
-  **MrCrayfish's Configured** through its Framework integration.
+  **MrCrayfish's Configured** through Eye2Find's custom Configured provider. No Framework
+  dependency is needed.
+- Localized in-game chat and config labels for English, Brazilian Portuguese, Simplified
+  Chinese, Spanish, Russian, and Japanese.
 
 ## Requirements
 
@@ -32,29 +35,32 @@ Repository: [Lui-CEXcup/eye2find](https://github.com/Lui-CEXcup/eye2find)
 | Minecraft: Java Edition | 1.21.11 | |
 | Fabric Loader | 0.20.1 or newer | |
 | Fabric API | 0.141.7+1.21.11 | |
-| [Framework](https://www.curseforge.com/minecraft/mc-mods/framework) | 0.13.6 or newer | Required for the config system |
-| [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) | 2.7.4 or newer | Optional in-game config editor |
-| [Mod Menu](https://modrinth.com/mod/modmenu) (or [Catalogue](https://www.curseforge.com/minecraft/mc-mods/catalogue)) | 17.x for 1.21.11 (or latest Catalogue) | Needed to open Configured's mod/config list |
+| [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) | 2.7.4 or newer | **Optional** — only adds the in-game config editor; the mod and TOML file work without it |
+| [Mod Menu](https://modrinth.com/mod/modmenu) (or [Catalogue](https://www.curseforge.com/minecraft/mc-mods/catalogue)) | 17.x for 1.21.11 (or latest Catalogue) | **Optional** — only to open Configured's config list; not needed to run Eye2Find |
 | Java | 21 or newer | |
+
+**Required:** Minecraft 1.21.11, Fabric Loader, Fabric API, and Java 21+. Everything else in
+the table is optional. Catalogue/Mod Menu are not requirements for the mod; they are only
+one way to reach Configured's config screen. Configured itself is optional: without it,
+edit `config/eye2find-client.toml` by hand.
 
 Configured here means **MrCrayfish's Configured** (the configuration-screen mod). The
 unrelated Modrinth project also called "Configured" is a different server-rules mod and is
 not used by Eye2Find.
 
-The mod is client-only (`"environment": "client"`). The server does not need Eye2Find,
-Framework, or Configured.
+The mod is client-only (`"environment": "client"`). The server does not need Eye2Find or
+Configured. Eye2Find manages its own config file and does not require Framework.
 
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 in your `mods` folder.
-3. Put [Framework](https://www.curseforge.com/minecraft/mc-mods/framework) 0.13.6+ in `mods`.
-4. Optional, for editing settings in-game: put
+3. Optional, only for editing settings in-game: put
    [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) 2.7.4+ and
    [Mod Menu](https://modrinth.com/mod/modmenu) (or
    [Catalogue](https://www.curseforge.com/minecraft/mc-mods/catalogue)) in `mods`.
-5. Put the built [eye2find-1.0.0.jar](dist/eye2find-1.0.0.jar) in the same `mods` folder.
-6. Start the game with the Fabric profile.
+4. Put the built [eye2find-1.1.0.jar](dist/eye2find-1.1.0.jar) in the same `mods` folder.
+5. Start the game with the Fabric profile.
 
 ## Use
 
@@ -172,7 +178,8 @@ With `enable_third_eye = false`:
 
 ## Configuration
 
-Eye2Find registers a client config through **Framework**, which creates and watches:
+Eye2Find owns and manages its client config directly — no Framework or other config
+library is required. It creates and reads:
 
 ```text
 <game directory>/config/eye2find-client.toml
@@ -182,12 +189,17 @@ On a standard Fabric client that is `.minecraft/config/eye2find-client.toml`. Th
 created automatically on first launch; the repository copy at
 [`config/eye2find-client.toml`](config/eye2find-client.toml) is the default reference.
 
-With **Configured 2.7.4+** and **Mod Menu** (or **Catalogue**) installed, Eye2Find appears
-in Configured's mod list under client configs. Its sections and settings are labelled with
-the translations in
+With **Configured 2.7.4+** plus **Mod Menu** or **Catalogue** installed, Eye2Find appears
+in Configured's mod list. Eye2Find registers its own `IModConfigProvider` in
+`fabric.mod.json` (`custom.configured.providers`), so Configured reads these settings
+directly from Eye2Find's TOML config without needing Framework. Neither Configured nor
+Mod Menu/Catalogue is required to run Eye2Find.
+
+Its sections and settings are labelled with the translations in
 [`en_us.json`](src/main/resources/assets/eye2find/lang/en_us.json), and the raw TOML comments
-explain each option and its valid range. Values are read on demand by the session, so edits
-take effect on the next throw without restarting.
+explain each option and its valid range. Configured's Save writes the TOML file and updates
+the running session immediately. Raw file edits are picked up on the next throw, so no
+restart is needed either way.
 
 | Section | Key | Default | Valid range | What it does |
 |---|---|---:|---|---|
@@ -203,6 +215,25 @@ Two policy constants are intentionally fixed rather than configurable:
   "Very close" wording. Every too-close throw remains clickable regardless.
 - **3 blocks** — once three or more accepted eyes give an error margin at or below this
   value, the search completes.
+
+## Translations
+
+Chat messages, command help/status, and Configured labels/tooltips are localized. The
+language files live in
+[`src/main/resources/assets/eye2find/lang`](src/main/resources/assets/eye2find/lang):
+
+| Language | Locale file |
+|---|---|
+| English (base) | `en_us.json` |
+| Português (Brasil) | `pt_br.json` |
+| 简体中文 (Simplified Chinese) | `zh_cn.json` |
+| Español (España) | `es_es.json` |
+| Русский | `ru_ru.json` |
+| 日本語 | `ja_jp.json` |
+
+Select the language in Minecraft's language menu. Missing strings fall back to English.
+The README itself is English-only. A JUnit test compares every locale's key set and
+placeholders against `en_us.json`, so a dropped or mistyped placeholder fails the build.
 
 ## Commands
 
@@ -265,9 +296,11 @@ Eye2Find uses only client-visible information from Fabric API events:
 The geometry is in plain Java under
 [`src/main/java/dev/eye2find/geometry`](src/main/java/dev/eye2find/geometry); the client
 event/state code is under
-[`src/client/java/dev/eye2find/client`](src/client/java/dev/eye2find/client); the Framework
-config is at
-[`src/client/java/dev/eye2find/config/Eye2FindConfig.java`](src/client/java/dev/eye2find/config/Eye2FindConfig.java).
+[`src/client/java/dev/eye2find/client`](src/client/java/dev/eye2find/client). The
+self-contained TOML config is at
+[`src/main/java/dev/eye2find/config/Eye2FindConfig.java`](src/main/java/dev/eye2find/config/Eye2FindConfig.java),
+and the optional Configured provider is at
+[`src/client/java/dev/eye2find/integration/configured/Eye2FindConfiguredProvider.java`](src/client/java/dev/eye2find/integration/configured/Eye2FindConfiguredProvider.java).
 
 ### Tuning
 
@@ -293,38 +326,53 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.1.8-hotspot"  # any
 .\gradlew.bat build
 ```
 
-The first build downloads Framework 0.13.6 and Configured 2.7.4 from CurseMaven, plus
-Catalogue 1.12.3 for the dev-only Configured UI check. Configured and Catalogue are
-runtime-only (optional for players); Framework is the required config dependency declared
-in `fabric.mod.json`.
+The first build downloads Configured 2.7.4 (compile-only plus dev runtime) from CurseMaven.
+It is optional for players and is not declared as a required dependency. Framework is not
+used.
 
-The remapped mod jar is written to `build/libs/eye2find-1.0.0.jar` and copied to
-`dist/eye2find-1.0.0.jar` by the `distJar` task. Run the pure-Java test suite with:
+The remapped mod jar is written to `build/libs/eye2find-1.1.0.jar` and copied to
+`dist/eye2find-1.1.0.jar` by the `distJar` task. Run the pure-Java test suite with:
 
 ```powershell
 .\gradlew.bat test
 ```
 
-The 43 tests cover pair geometry and custom thresholds, the three-eye weighted fit and its
+The 56 tests cover pair geometry and custom thresholds, the three-eye weighted fit and its
 outlier checks, weighted trajectory fitting (including the eye's turn-around), an
-end-to-end simulation of 1.21.11's horizontal eye steering and position quantization, and
-the clickable chat components (copy payload/format, hover text, and tokenized command).
-Live checks in a 1.21.11 dev client confirmed automatic config generation, Configured
-discovering and displaying the Eye2Find config screen, a Configured edit being saved and
-reloaded, the tokenized confirmation/expiry path, third-eye refinement, and the completion
-path at a ±1 block third-eye estimate.
+end-to-end simulation of 1.21.11's horizontal eye steering and position quantization, the
+clickable chat components (copy payload/format, hover text, and tokenized command), the
+TOML config store (defaults, ranges, invalid-value correction, round-trip save, and raw
+edit reload), and translation completeness/plurals across all six shipped languages.
+
+In-game checks completed in 1.21.11 dev clients: automatic config generation, Configured
+discovering the config screen (the Framework-based build) and loading Eye2Find's custom
+provider (the Framework-free build), the tokenized confirmation/expiry path, third-eye
+refinement, and the completion path at a ±1 block third-eye estimate. Earlier live runs
+also verified a Configured edit being saved and reloaded.
+
+### Manual checks still worth doing after the custom-provider change
+
+1. **Standalone:** launch with only Fabric API + Eye2Find. The game should start and
+   `config/eye2find-client.toml` should appear; no Framework/Configured is needed.
+2. **Optional editor:** add Configured + Mod Menu or Catalogue (still no Framework), open
+   Configured's list, then Eye2Find. Check the three sections, their labels/tooltips, edit
+   a value, Save, and confirm the TOML file changes and no exception is logged.
+3. **Localization:** switch Minecraft's language to each of `pt_br`, `zh_cn`, `es_es`,
+   `ru_ru`, and `ja_jp`; check the Configured screen labels and `/eye2find help`/`status`
+   in chat.
 
 ## Project layout
 
 ```text
 src/main/java/dev/eye2find/geometry/   Pure geometry: trajectory fitting, pair + multi-ray solvers
+src/main/java/dev/eye2find/config/     Self-contained TOML config store
 src/client/java/dev/eye2find/client/   Fabric client hooks and search state machine
-src/client/java/dev/eye2find/config/   Framework config definition
-src/main/resources/                    fabric.mod.json, icon, en_us config labels
+src/client/java/dev/eye2find/integration/configured/   Optional Configured provider
+src/main/resources/                    fabric.mod.json, icon, lang labels
 src/test/java/                         JUnit 5 tests
 config/eye2find-client.toml            Default config reference
 tools/generate_icon.py                 Reproducible icon generator
-dist/eye2find-1.0.0.jar                Ready-to-install mod
+dist/eye2find-1.1.0.jar                Ready-to-install mod
 ```
 
 ## Limitations
@@ -337,8 +385,8 @@ dist/eye2find-1.0.0.jar                Ready-to-install mod
   another eye adds a different angle.
 - More throws do not guarantee a smaller margin. They are kept until the search completes
   or is reset; `/eye2find reset` starts over.
-- Framework is required for configuration. Configured is optional and only adds the in-game
-  editor; the TOML file works without it.
+- Configured is optional and only adds the in-game editor; the TOML file and the mod work
+  without it. Framework is not required.
 - If the client is heavily lagging or the eye unloads before enough flight is observed, the
   mod asks you to throw another eye.
 - Eye2Find is a client-side convenience mod. It does not alter how Eyes of Ender work or

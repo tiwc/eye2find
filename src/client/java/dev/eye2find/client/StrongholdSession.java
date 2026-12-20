@@ -81,6 +81,9 @@ public final class StrongholdSession {
 			return;
 		}
 
+		// Pick up raw TOML edits before starting the next throw.
+		Eye2FindConfig.get().reloadIfChanged();
+
 		// The next throw starts a fresh search when the previous one is already complete
 		// for a two-eye-only configuration, or when it has been idle too long.
 		if (!this.thirdEyeEnabled() && this.throwsThisSearch.size() >= 2) {
@@ -166,7 +169,7 @@ public final class StrongholdSession {
 				this.finishCapture(capture);
 			} catch (RuntimeException exception) {
 				Eye2FindClient.LOGGER.error("Failed to process an Eye of Ender flight", exception);
-				this.chat("Something went wrong measuring that eye; throw another.", ChatFormatting.RED);
+				this.chatKey(ChatFormatting.RED, "eye2find.chat.measure_error");
 			}
 		}
 	}
@@ -177,7 +180,7 @@ public final class StrongholdSession {
 
 	public void resetByCommand(FabricClientCommandSource source) {
 		this.clearSearch();
-		this.send(source, "Search cleared. Throw an Eye of Ender to start again.", ChatFormatting.GREEN);
+		this.sendKey(source, ChatFormatting.GREEN, "eye2find.chat.reset");
 	}
 
 	/**
@@ -187,12 +190,12 @@ public final class StrongholdSession {
 	public void confirmByCommand(int token, FabricClientCommandSource source) {
 		PendingConfirmation confirmation = this.pendingConfirmation;
 		if (confirmation == null || confirmation.token != token || confirmation.generation != this.generation) {
-			this.send(source, "That throw confirmation has expired.", ChatFormatting.YELLOW);
+			this.sendKey(source, ChatFormatting.YELLOW, "eye2find.chat.confirm.expired");
 			return;
 		}
 		if (!this.thirdEyeEnabled() && this.throwsThisSearch.size() >= 2) {
 			this.pendingConfirmation = null;
-			this.send(source, "Third-eye refinement is disabled in the config.", ChatFormatting.YELLOW);
+			this.sendKey(source, ChatFormatting.YELLOW, "eye2find.chat.confirm.disabled");
 			return;
 		}
 
@@ -201,11 +204,12 @@ public final class StrongholdSession {
 	}
 
 	public void sendHelp(FabricClientCommandSource source) {
-		this.send(source, "Eye2Find — throw two Eyes of Ender from different spots (at least 16 blocks apart; 30+ sideways is best).", ChatFormatting.AQUA);
-		this.send(source, "Each counted eye logs X, Z and angle. Once two are counted, chat shows a click-to-copy estimate and an error margin.", ChatFormatting.WHITE);
-		this.send(source, "Any throw closer than the minimum to a registered eye needs [Count it] in chat. If the margin is still above ±3 once three eyes are counted, keep throwing; all counted eyes stay in the estimate.", ChatFormatting.WHITE);
-		this.send(source, "Three or more eyes with a margin of ±3 or less complete the search. Commands: /eye2find status | reset | help (alias /e2f).", ChatFormatting.GRAY);
-		this.send(source, "Settings: config/eye2find-client.toml (or the Configured mod menu).", ChatFormatting.GRAY);
+		this.sendKey(source, ChatFormatting.AQUA, "eye2find.command.help.1",
+				this.minimumThrowSeparation());
+		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.2");
+		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.3");
+		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.4");
+		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.5");
 	}
 
 	public void sendStatus(FabricClientCommandSource source) {
@@ -213,53 +217,56 @@ public final class StrongholdSession {
 		int inFlight = this.active.size() + this.pending.size();
 		boolean awaitingConfirmation = this.pendingConfirmation != null;
 		if (measured == 0 && inFlight == 0 && !awaitingConfirmation) {
-			this.send(source, "No search in progress. Throw an Eye of Ender to begin.", ChatFormatting.GRAY);
+			this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.none");
 			return;
 		}
 
-		StringBuilder summary = new StringBuilder("Search: ").append(measured)
-				.append(measured == 1 ? " eye" : " eyes").append(" measured");
-		if (inFlight > 0) {
-			summary.append(", ").append(inFlight).append(" in flight");
+		String flightSuffix = inFlight == 0 ? "" : Component.translatable(
+				inFlight == 1 ? "eye2find.status.in_flight.one" : "eye2find.status.in_flight.other",
+				inFlight).getString();
+		String awaitingSuffix = awaitingConfirmation
+				? Component.translatable("eye2find.status.awaiting_suffix").getString() : "";
+		if (measured == 1) {
+			this.sendKey(source, ChatFormatting.AQUA, "eye2find.status.summary.one",
+					flightSuffix, awaitingSuffix);
+		} else {
+			this.sendKey(source, ChatFormatting.AQUA, "eye2find.status.summary.other",
+					measured, flightSuffix, awaitingSuffix);
 		}
-		if (awaitingConfirmation) {
-			summary.append(", 1 awaiting confirmation");
-		}
-		this.send(source, summary.append('.').toString(), ChatFormatting.AQUA);
 
 		for (ThrowRecord record : this.throwsThisSearch) {
-			this.send(source, "  Eye " + record.number + ": X " + Math.round(record.ray.originX())
-					+ ", Z " + Math.round(record.ray.originZ())
-					+ ", angle " + formatBearing(record.fit.bearingDegrees()) + "°"
-					+ (record.forced ? " (confirmed)" : ""), ChatFormatting.WHITE);
+			String confirmedSuffix = record.forced
+					? Component.translatable("eye2find.status.confirmed_suffix").getString() : "";
+			this.sendKey(source, ChatFormatting.WHITE, "eye2find.status.eye",
+					record.number, Math.round(record.ray.originX()), Math.round(record.ray.originZ()),
+					formatBearing(record.fit.bearingDegrees()), confirmedSuffix);
 		}
 
 		if (measured >= 2) {
 			Candidate estimate = this.findBestEstimate();
 			if (estimate != null) {
 				source.sendFeedback(ChatComponents.estimate(Math.round(estimate.x), Math.round(estimate.z),
-						estimate.errorBlocks));
+						estimate.errorBlocks, currentLanguage()));
 				if (this.thirdEyeEnabled() && measured == 2) {
-					this.send(source, "Throw a third eye to refine.", ChatFormatting.GRAY);
+					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.throw_third");
 				} else if (this.thirdEyeEnabled() && measured >= 3
 						&& estimate.errorBlocks > REFINE_ERROR_THRESHOLD_BLOCKS) {
-					this.send(source, "The margin is above ±3 — throw more eyes to refine, or /eye2find reset.",
-							ChatFormatting.GRAY);
+					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.above_three");
 				}
 			} else {
-				this.send(source, "No usable geometry yet; move at least " + this.minimumThrowSeparation()
-						+ " blocks sideways and try another eye.", ChatFormatting.GRAY);
+				this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.no_geometry",
+						this.minimumThrowSeparation());
 			}
 		} else if (measured == 1) {
-			this.send(source, "Throw a second eye at least " + this.minimumThrowSeparation()
-					+ " blocks away (sideways is best).", ChatFormatting.GRAY);
+			this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.throw_second",
+					this.minimumThrowSeparation());
 		}
 
 		if (awaitingConfirmation) {
-			this.send(source, "One too-close throw is waiting for [Count it] in chat.", ChatFormatting.GRAY);
+			this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.awaiting_line");
 		}
 		if (inFlight > 0) {
-			this.send(source, "Waiting for an eye's flight to be measured...", ChatFormatting.GRAY);
+			this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.waiting");
 		}
 	}
 
@@ -274,7 +281,7 @@ public final class StrongholdSession {
 		TrajectoryTracker tracker = capture.tracker;
 		Fit fit = tracker.fit();
 		if (fit == null || fit.points() < 2 || fit.maxDistance() < MIN_USABLE_FLIGHT_BLOCKS) {
-			this.chat("Couldn't read that eye's flight; throw another.", ChatFormatting.RED);
+			this.chatKey(ChatFormatting.RED, "eye2find.chat.unreadable");
 			return;
 		}
 
@@ -305,9 +312,8 @@ public final class StrongholdSession {
 				fit.angularSigmaRadians(), fit.points(), fit.maxDistance());
 
 		// The only routine per-eye feedback: its registered position and measured angle.
-		this.chat("Eye " + record.number + " registered — X " + Math.round(ray.originX())
-				+ ", Z " + Math.round(ray.originZ())
-				+ ", angle " + formatBearing(fit.bearingDegrees()) + "°.", ChatFormatting.AQUA);
+		this.chatComponent(ChatComponents.registered(record.number, Math.round(ray.originX()),
+				Math.round(ray.originZ()), formatBearing(fit.bearingDegrees())));
 
 		if (this.throwsThisSearch.size() == 1) {
 			return;
@@ -315,7 +321,8 @@ public final class StrongholdSession {
 
 		Candidate best = this.findBestEstimate();
 		if (best != null) {
-			this.chatComponent(ChatComponents.estimate(Math.round(best.x), Math.round(best.z), best.errorBlocks));
+			this.chatComponent(ChatComponents.estimate(Math.round(best.x), Math.round(best.z),
+					best.errorBlocks, currentLanguage()));
 			boolean thirdEye = this.thirdEyeEnabled();
 			if (!thirdEye || (this.throwsThisSearch.size() >= 3
 					&& best.errorBlocks <= REFINE_ERROR_THRESHOLD_BLOCKS)) {
@@ -408,10 +415,10 @@ public final class StrongholdSession {
 		this.lastActivityTick = this.clientTick;
 
 		boolean veryClose = close.distance <= VERY_CLOSE_WARNING_BLOCKS;
-		String lead = veryClose ? "Very close to eye #" : "Too close to eye #";
-		String body = lead + close.eye.number + " (" + formatDecimal(close.distance)
-				+ " blocks; minimum " + this.minimumThrowSeparation() + "). ";
+		String key = veryClose ? "eye2find.chat.very_close" : "eye2find.chat.too_close";
 		ChatFormatting color = veryClose ? ChatFormatting.RED : ChatFormatting.YELLOW;
+		Component body = Component.translatable(key, close.eye.number,
+				formatDecimal(close.distance), this.minimumThrowSeparation());
 
 		this.chatComponent(ChatComponents.prefix(body, color)
 				.append(ChatComponents.countAction(token, this.nextThrowNumber)));
@@ -444,36 +451,37 @@ public final class StrongholdSession {
 		}
 
 		if (failures.size() == 1 && failures.contains(Status.TOO_CLOSE)) {
-			String partner = closestTooClose == null ? "the previous throw" : "eye #" + closestTooClose.number;
+			Component partner = closestTooClose == null
+					? Component.translatable("eye2find.chat.guidance.previous")
+					: Component.translatable("eye2find.chat.guidance.eye", closestTooClose.number);
 			int distance = Math.max(1, (int) Math.floor(largestTooCloseSeparation));
-			this.chat("Too close to " + partner + " (" + distance + (distance == 1 ? " block" : " blocks")
-					+ "); need at least " + this.minimumThrowSeparation() + " blocks apart.", ChatFormatting.YELLOW);
+			this.chatComponent(ChatComponents.prefix(Component.translatable(
+					"eye2find.chat.guidance.too_close", partner, distance,
+					this.minimumThrowSeparation()), ChatFormatting.YELLOW));
 			return;
 		}
 
 		if (failures.size() == 1 && failures.contains(Status.NEARLY_PARALLEL)) {
-			this.chat("Bearings too close to parallel (" + formatDecimal(widestParallelAngle)
-					+ "°); move at least " + this.minimumThrowSeparation()
-					+ " blocks sideways and try again.", ChatFormatting.YELLOW);
+			this.chatKey(ChatFormatting.YELLOW, "eye2find.chat.guidance.parallel",
+					formatDecimal(widestParallelAngle), this.minimumThrowSeparation());
 			return;
 		}
 
 		if (failures.size() == 1 && failures.contains(Status.INTERSECTION_BEHIND)) {
-			this.chat("Eyes don't point to a common spot; make sure all throws aim at the same stronghold.",
-					ChatFormatting.YELLOW);
+			this.chatKey(ChatFormatting.YELLOW, "eye2find.chat.guidance.behind");
 			return;
 		}
 
-		this.chat("No usable geometry yet; move at least " + this.minimumThrowSeparation()
-				+ " blocks sideways and throw another eye.", ChatFormatting.YELLOW);
+		this.chatKey(ChatFormatting.YELLOW, "eye2find.chat.guidance.no_geometry",
+				this.minimumThrowSeparation());
 	}
 
 	// ------------------------------------------------------------------
 	// Chat components
 	// ------------------------------------------------------------------
 
-	private void chat(String body, ChatFormatting color) {
-		this.chatComponent(ChatComponents.prefix(body, color));
+	private void chatKey(ChatFormatting color, String translationKey, Object... args) {
+		this.chatComponent(ChatComponents.line(color, translationKey, args));
 	}
 
 	private void chatComponent(Component component) {
@@ -483,8 +491,9 @@ public final class StrongholdSession {
 		}
 	}
 
-	private void send(FabricClientCommandSource source, String body, ChatFormatting color) {
-		source.sendFeedback(ChatComponents.prefix(body, color));
+	private void sendKey(FabricClientCommandSource source, ChatFormatting color,
+			String translationKey, Object... args) {
+		source.sendFeedback(ChatComponents.line(color, translationKey, args));
 	}
 
 	private static String formatBearing(double bearing) {
@@ -496,28 +505,36 @@ public final class StrongholdSession {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
+	private static String currentLanguage() {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft != null && minecraft.options != null && minecraft.options.languageCode != null) {
+			return minecraft.options.languageCode;
+		}
+		return "en_us";
+	}
+
 	// ------------------------------------------------------------------
 	// Config accessors (read live so edits apply to the next throw)
 	// ------------------------------------------------------------------
 
 	private boolean thirdEyeEnabled() {
-		return Eye2FindConfig.CLIENT.general.enableThirdEye.get();
+		return Eye2FindConfig.get().thirdEyeEnabled();
 	}
 
 	private int captureTicks() {
-		return Eye2FindConfig.CLIENT.capture.captureTicks.get();
+		return Eye2FindConfig.get().captureTicks();
 	}
 
 	private int minimumThrowSeparation() {
-		return Eye2FindConfig.CLIENT.solver.minimumThrowSeparation.get();
+		return Eye2FindConfig.get().minimumThrowSeparation();
 	}
 
 	private double minimumRayAngleDegrees() {
-		return Eye2FindConfig.CLIENT.solver.minimumRayAngleDegrees.get();
+		return Eye2FindConfig.get().minimumRayAngleDegrees();
 	}
 
 	private long idleResetTicks() {
-		return Eye2FindConfig.CLIENT.general.idleResetSeconds.get() * TICKS_PER_SECOND;
+		return Eye2FindConfig.get().idleResetSeconds() * TICKS_PER_SECOND;
 	}
 
 	// ------------------------------------------------------------------

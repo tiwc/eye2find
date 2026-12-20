@@ -36,19 +36,10 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// Framework provides the TOML config system that Configured discovers.
-	modImplementation "curse.maven:framework-549225:${project.framework_file_id}"
-	// Configured is optional for players; included only in the dev runtime for testing its UI.
+	// Configured is optional for players. Eye2Find has no compile dependency on Framework
+	// or any config library; it exposes its own TOML config through Configured's provider API.
+	modCompileOnly "curse.maven:configured-457570:${project.configured_file_id}"
 	modLocalRuntime "curse.maven:configured-457570:${project.configured_file_id}"
-	// Configured opens its config list from Mod Menu or Catalogue; Catalogue works in the
-	// offline dev client, so use it for the UI check.
-	modLocalRuntime "curse.maven:catalogue-459701:${project.catalogue_file_id}"
-	// Framework's released jar embeds these; Loom's remapped dev jar does not carry the
-	// nested jars, so expose them on the dev runtime classpath explicitly.
-	runtimeOnly 'com.electronwill.night-config:core:3.8.3'
-	runtimeOnly 'com.electronwill.night-config:toml:3.8.3'
-	runtimeOnly 'org.javassist:javassist:3.30.2-GA'
-	runtimeOnly 'org.reflections:reflections:0.10.2'
 
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'

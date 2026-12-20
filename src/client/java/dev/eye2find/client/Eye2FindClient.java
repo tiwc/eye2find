@@ -3,6 +3,7 @@ package dev.eye2find.client;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.eye2find.config.Eye2FindConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -50,6 +51,8 @@ public final class Eye2FindClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(this.session::onClientTick);
 		ClientCommandRegistrationCallback.EVENT.register(this::registerCommands);
 
+		// Create/load config/eye2find-client.toml at client startup.
+		Eye2FindConfig.get();
 		LOGGER.info("Eye2Find ready: throw two Eyes of Ender from different spots to triangulate a stronghold.");
 	}
 

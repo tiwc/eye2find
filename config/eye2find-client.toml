@@ -1,8 +1,7 @@
-# Eye2Find default client config.
-# The mod creates this file automatically on first launch at:
-#   <game directory>/config/eye2find-client.toml
-# With Configured 2.7.4+ installed, open the Configured mod list to edit it in-game.
-# Values are read on the next throw, so no game restart is needed.
+# Eye2Find client config.
+# Generated automatically at <game directory>/config/eye2find-client.toml.
+# With Configured plus Mod Menu or Catalogue, this can be edited in-game.
+# Values are read on the next throw; no game restart is needed.
 
 # General Eye2Find behavior.
 [general]
@@ -19,7 +18,7 @@
 	# Valid range: 4 to 64 (inclusive)
 	minimum_throw_separation = 16
 	# Minimum acute angle between two bearings for a two-eye estimate.
-	# Valid range: 0.05 to 10 (inclusive)
+	# Valid range: 0.05 to 10.0 (inclusive)
 	minimum_ray_angle_degrees = 0.35
 
 # Eye of Ender flight measurement.
