@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,25 +26,52 @@ import org.slf4j.LoggerFactory;
  * comments. Values are read by the client session on demand. A small file-stat check lets
  * raw edits apply on the next throw. The optional Configured integration exposes these
  * same settings through its custom-provider API and calls {@link #save()} after edits.
+ *
+ * <p>This class deliberately sticks to Java 8 APIs so the 1.16 ports share the same store.
  */
 public final class Eye2FindConfig {
 	public static final String MOD_ID = "eye2find";
 	public static final String FILE_NAME = "eye2find-client.toml";
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID + "/config");
 
-	private static final List<String> SECTIONS = List.of("general", "solver", "capture");
-	private static final Map<String, String> SECTION_COMMENTS = Map.of(
-			"general", "General Eye2Find behavior.",
-			"solver", "Triangulation thresholds.",
-			"capture", "Eye of Ender flight measurement.");
+	private static final List<String> SECTIONS = Collections.unmodifiableList(
+			Arrays.asList("general", "solver", "capture", "display"));
+	private static final Map<String, String> SECTION_COMMENTS;
+	static {
+		Map<String, String> comments = new HashMap<>();
+		comments.put("general", "General Eye2Find behavior.");
+		comments.put("solver", "Triangulation and completion thresholds.");
+		comments.put("capture", "Eye of Ender flight measurement.");
+		comments.put("display", "Chat output and coordinate display.");
+		SECTION_COMMENTS = Collections.unmodifiableMap(comments);
+	}
 
 	private static volatile Eye2FindConfig instance;
 
+	// General
 	public final Setting<Boolean> enableThirdEye;
 	public final Setting<Integer> idleResetSeconds;
+	public final Setting<Boolean> resetOnDimensionChange;
+	public final Setting<Boolean> confirmCloseThrows;
+	public final Setting<Integer> maxEyesPerSearch;
+	// Solver
 	public final Setting<Integer> minimumThrowSeparation;
 	public final Setting<Double> minimumRayAngleDegrees;
+	public final Setting<Double> refinementErrorThresholdBlocks;
+	public final Setting<Boolean> useMultiRaySolver;
+	public final Setting<Integer> multiRayMinEyes;
+	public final Setting<Double> minimumUsableFlightBlocks;
+	public final Setting<Double> veryCloseWarningBlocks;
+	// Capture
 	public final Setting<Integer> captureTicks;
+	public final Setting<Integer> minimumFlightPoints;
+	public final Setting<Integer> earlyReturnTicks;
+	public final Setting<Double> matchRadiusBlocks;
+	// Display
+	public final Setting<Boolean> showNetherCoordinates;
+	public final Setting<Double> netherCoordinateDivisor;
+	public final Setting<Integer> coordinatePrecision;
+	public final Setting<Boolean> clickToCopy;
 
 	private final List<Setting<?>> settings;
 	private final Path file;
@@ -76,23 +105,80 @@ public final class Eye2FindConfig {
 
 	private Eye2FindConfig(Path file) {
 		this.file = file;
+
 		this.enableThirdEye = new Setting<>("general", "enable_third_eye", ValueKind.BOOLEAN,
 				Boolean.TRUE, null, null,
-				"Allow an optional third eye, and further throws while the error margin is above 3 blocks.");
+				"Allow an optional third eye, and further throws while the error margin is above the refinement threshold.");
 		this.idleResetSeconds = new Setting<>("general", "idle_reset_seconds", ValueKind.INTEGER,
 				300, 0, 3600,
 				"Start a new search after this many seconds without a throw. Set to 0 to disable the idle reset.");
+		this.resetOnDimensionChange = new Setting<>("general", "reset_on_dimension_change", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Start a new search when the world or dimension changes. In-flight eye captures are discarded either way.");
+		this.confirmCloseThrows = new Setting<>("general", "confirm_close_throws", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Offer a clickable confirmation for throws too close to a registered eye. If false, those throws are ignored.");
+		this.maxEyesPerSearch = new Setting<>("general", "max_eyes_per_search", ValueKind.INTEGER,
+				0, 0, 32,
+				"Stop and clear the search after this many accepted eyes. 0 means unlimited.");
+
 		this.minimumThrowSeparation = new Setting<>("solver", "minimum_throw_separation", ValueKind.INTEGER,
 				16, 4, 64,
-				"Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need a click-to-confirm in chat.");
+				"Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need click-to-confirm.");
 		this.minimumRayAngleDegrees = new Setting<>("solver", "minimum_ray_angle_degrees", ValueKind.DOUBLE,
 				0.35, 0.05, 10.0,
 				"Minimum acute angle between two bearings for a two-eye estimate.");
+		this.refinementErrorThresholdBlocks = new Setting<>("solver", "refinement_error_threshold_blocks",
+				ValueKind.DOUBLE, 3.0, 0.5, 32.0,
+				"With third-eye refinement on, the search completes once at least three accepted eyes give an error margin at or below this many blocks.");
+		this.useMultiRaySolver = new Setting<>("solver", "use_multi_ray_solver", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Also use the joint least-squares fit when enough eyes are accepted. The lowest-margin candidate still wins.");
+		this.multiRayMinEyes = new Setting<>("solver", "multi_ray_min_eyes", ValueKind.INTEGER,
+				3, 3, 8,
+				"Minimum number of accepted eyes before the joint multi-ray fit is considered.");
+		this.minimumUsableFlightBlocks = new Setting<>("solver", "minimum_usable_flight_blocks", ValueKind.DOUBLE,
+				0.5, 0.1, 10.0,
+				"A flight shorter than this many blocks is rejected as unreadable.");
+		this.veryCloseWarningBlocks = new Setting<>("solver", "very_close_warning_blocks", ValueKind.DOUBLE,
+				10.0, 0.0, 64.0,
+				"At or below this distance from a registered eye, a close-throw warning uses the stronger 'Very close' wording.");
+
 		this.captureTicks = new Setting<>("capture", "capture_ticks", ValueKind.INTEGER,
-				28, 12, 60,
+				28, 8, 120,
 				"Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat.");
-		this.settings = List.of(this.enableThirdEye, this.idleResetSeconds, this.minimumThrowSeparation,
-				this.minimumRayAngleDegrees, this.captureTicks);
+		this.minimumFlightPoints = new Setting<>("capture", "minimum_flight_points", ValueKind.INTEGER,
+				2, 2, 12,
+				"Minimum number of outbound flight points required to fit a bearing.");
+		this.earlyReturnTicks = new Setting<>("capture", "early_return_ticks", ValueKind.INTEGER,
+				6, 2, 40,
+				"Finish a capture early once the eye is visibly returning and has been tracked for this many ticks.");
+		this.matchRadiusBlocks = new Setting<>("capture", "match_radius_blocks", ValueKind.DOUBLE,
+				6.0, 1.0, 16.0,
+				"How far from your launch position a new Eye of Ender may spawn and still be matched to your throw.");
+
+		this.showNetherCoordinates = new Setting<>("display", "show_nether_coordinates", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Show Nether portal coordinates alongside the stronghold estimate. Click the Nether coordinates to copy them.");
+		this.netherCoordinateDivisor = new Setting<>("display", "nether_coordinate_divisor", ValueKind.DOUBLE,
+				8.0, 1.0, 64.0,
+				"Divide Overworld X/Z by this value for the Nether coordinates. The vanilla Nether ratio is 8.");
+		this.coordinatePrecision = new Setting<>("display", "coordinate_precision", ValueKind.INTEGER,
+				0, 0, 2,
+				"Decimal places shown and copied for coordinates. 0 rounds to whole blocks.");
+		this.clickToCopy = new Setting<>("display", "click_to_copy", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Make the estimate coordinates clickable copies. If false, coordinates are plain text.");
+
+		this.settings = Collections.unmodifiableList(Arrays.asList(
+				this.enableThirdEye, this.idleResetSeconds, this.resetOnDimensionChange,
+				this.confirmCloseThrows, this.maxEyesPerSearch,
+				this.minimumThrowSeparation, this.minimumRayAngleDegrees, this.refinementErrorThresholdBlocks,
+				this.useMultiRaySolver, this.multiRayMinEyes, this.minimumUsableFlightBlocks,
+				this.veryCloseWarningBlocks,
+				this.captureTicks, this.minimumFlightPoints, this.earlyReturnTicks, this.matchRadiusBlocks,
+				this.showNetherCoordinates, this.netherCoordinateDivisor, this.coordinatePrecision,
+				this.clickToCopy));
 	}
 
 	// ------------------------------------------------------------------
@@ -107,6 +193,18 @@ public final class Eye2FindConfig {
 		return this.idleResetSeconds.get();
 	}
 
+	public boolean resetOnDimensionChange() {
+		return this.resetOnDimensionChange.get();
+	}
+
+	public boolean confirmCloseThrows() {
+		return this.confirmCloseThrows.get();
+	}
+
+	public int maxEyesPerSearch() {
+		return this.maxEyesPerSearch.get();
+	}
+
 	public int minimumThrowSeparation() {
 		return this.minimumThrowSeparation.get();
 	}
@@ -115,12 +213,60 @@ public final class Eye2FindConfig {
 		return this.minimumRayAngleDegrees.get();
 	}
 
+	public double refinementErrorThresholdBlocks() {
+		return this.refinementErrorThresholdBlocks.get();
+	}
+
+	public boolean useMultiRaySolver() {
+		return this.useMultiRaySolver.get();
+	}
+
+	public int multiRayMinEyes() {
+		return this.multiRayMinEyes.get();
+	}
+
+	public double minimumUsableFlightBlocks() {
+		return this.minimumUsableFlightBlocks.get();
+	}
+
+	public double veryCloseWarningBlocks() {
+		return this.veryCloseWarningBlocks.get();
+	}
+
 	public int captureTicks() {
 		return this.captureTicks.get();
 	}
 
+	public int minimumFlightPoints() {
+		return this.minimumFlightPoints.get();
+	}
+
+	public int earlyReturnTicks() {
+		return this.earlyReturnTicks.get();
+	}
+
+	public double matchRadiusBlocks() {
+		return this.matchRadiusBlocks.get();
+	}
+
+	public boolean showNetherCoordinates() {
+		return this.showNetherCoordinates.get();
+	}
+
+	public double netherCoordinateDivisor() {
+		return this.netherCoordinateDivisor.get();
+	}
+
+	public int coordinatePrecision() {
+		return this.coordinatePrecision.get();
+	}
+
+	public boolean clickToCopy() {
+		return this.clickToCopy.get();
+	}
+
 	// ------------------------------------------------------------------
-	// Accessors used by the Configured provider
+	// Accessors used by the Configured provider and tests
 	// ------------------------------------------------------------------
 
 	public List<Setting<?>> settings() {
@@ -200,7 +346,7 @@ public final class Eye2FindConfig {
 			Files.createDirectories(parent);
 		}
 		Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
-		Files.writeString(temporary, this.render(), StandardCharsets.UTF_8);
+		Files.write(temporary, this.render().getBytes(StandardCharsets.UTF_8));
 		try {
 			Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (AtomicMoveNotSupportedException exception) {
@@ -257,23 +403,23 @@ public final class Eye2FindConfig {
 		Map<String, String> values = new LinkedHashMap<>();
 		String section = "";
 		for (String rawLine : lines) {
-			String line = rawLine.strip();
+			String line = rawLine.trim();
 			if (line.isEmpty() || line.startsWith("#")) {
 				continue;
 			}
 			if (line.startsWith("[") && line.endsWith("]")) {
-				section = line.substring(1, line.length() - 1).strip();
+				section = line.substring(1, line.length() - 1).trim();
 				continue;
 			}
 			int separator = line.indexOf('=');
 			if (separator < 0 || section.isEmpty()) {
 				continue;
 			}
-			String key = line.substring(0, separator).strip();
-			String value = line.substring(separator + 1).strip();
+			String key = line.substring(0, separator).trim();
+			String value = line.substring(separator + 1).trim();
 			int comment = value.indexOf('#');
 			if (comment >= 0) {
-				value = value.substring(0, comment).strip();
+				value = value.substring(0, comment).trim();
 			}
 			if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\""))
 					|| (value.startsWith("'") && value.endsWith("'")))) {
@@ -296,7 +442,7 @@ public final class Eye2FindConfig {
 			for (Setting<?> setting : this.settingsIn(section)) {
 				out.append('\t').append("# ").append(setting.comment).append('\n');
 				String hint = setting.rangeHint();
-				if (!hint.isBlank()) {
+				if (!hint.trim().isEmpty()) {
 					out.append('\t').append("# ").append(hint).append('\n');
 				}
 				out.append('\t').append(setting.key).append(" = ")
@@ -415,7 +561,7 @@ public final class Eye2FindConfig {
 
 		public String tooltip() {
 			String hint = this.rangeHint();
-			return hint.isBlank() ? this.comment : this.comment + "\n" + hint;
+			return hint.trim().isEmpty() ? this.comment : this.comment + "\n" + hint;
 		}
 
 		private void setFromString(String raw) {
@@ -424,36 +570,32 @@ public final class Eye2FindConfig {
 
 		@SuppressWarnings("unchecked")
 		private T parse(String raw) {
-			return switch (this.kind) {
-				case BOOLEAN -> {
-					if (!"true".equals(raw) && !"false".equals(raw)) {
-						throw new IllegalArgumentException("Not a boolean: " + raw);
-					}
-					yield (T) Boolean.valueOf(raw);
+			if (this.kind == ValueKind.BOOLEAN) {
+				if (!"true".equals(raw) && !"false".equals(raw)) {
+					throw new IllegalArgumentException("Not a boolean: " + raw);
 				}
-				case INTEGER -> (T) Integer.valueOf(Integer.parseInt(raw));
-				case DOUBLE -> {
-					double parsed = Double.parseDouble(raw.replace(',', '.'));
-					if (!Double.isFinite(parsed)) {
-						throw new IllegalArgumentException("Not a finite number: " + raw);
-					}
-					yield (T) Double.valueOf(parsed);
-				}
-			};
+				return (T) Boolean.valueOf(raw);
+			}
+			if (this.kind == ValueKind.INTEGER) {
+				return (T) Integer.valueOf(Integer.parseInt(raw));
+			}
+			double parsed = Double.parseDouble(raw.replace(',', '.'));
+			if (!Double.isFinite(parsed)) {
+				throw new IllegalArgumentException("Not a finite number: " + raw);
+			}
+			return (T) Double.valueOf(parsed);
 		}
 
 		public String formatValue(Object candidate) {
 			if (candidate == null) {
 				return "null";
 			}
-			return switch (this.kind) {
-				case BOOLEAN, INTEGER -> candidate.toString();
-				case DOUBLE -> {
-					String plain = BigDecimal.valueOf(((Number) candidate).doubleValue())
-							.stripTrailingZeros().toPlainString();
-					yield plain.indexOf('.') < 0 ? plain + ".0" : plain;
-				}
-			};
+			if (this.kind != ValueKind.DOUBLE) {
+				return candidate.toString();
+			}
+			String plain = BigDecimal.valueOf(((Number) candidate).doubleValue())
+					.stripTrailingZeros().toPlainString();
+			return plain.indexOf('.') < 0 ? plain + ".0" : plain;
 		}
 	}
 }

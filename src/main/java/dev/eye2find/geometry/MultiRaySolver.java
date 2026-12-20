@@ -47,10 +47,59 @@ public final class MultiRaySolver {
 	 * @param rmsResidualBlocks    RMS perpendicular distance of the rays from the estimate
 	 * @param rayCount             number of bearings folded into the estimate
 	 */
-	public record Estimate(double x, double z, double estimatedErrorBlocks, double rmsResidualBlocks, int rayCount) {
+	public static final class Estimate {
+		private final double x;
+		private final double z;
+		private final double estimatedErrorBlocks;
+		private final double rmsResidualBlocks;
+		private final int rayCount;
+
+		public Estimate(double x, double z, double estimatedErrorBlocks, double rmsResidualBlocks, int rayCount) {
+			this.x = x;
+			this.z = z;
+			this.estimatedErrorBlocks = estimatedErrorBlocks;
+			this.rmsResidualBlocks = rmsResidualBlocks;
+			this.rayCount = rayCount;
+		}
+
+		public double x() {
+			return this.x;
+		}
+
+		public double z() {
+			return this.z;
+		}
+
+		public double estimatedErrorBlocks() {
+			return this.estimatedErrorBlocks;
+		}
+
+		public double rmsResidualBlocks() {
+			return this.rmsResidualBlocks;
+		}
+
+		public int rayCount() {
+			return this.rayCount;
+		}
 	}
 
-	public record Result(Status status, Estimate estimate) {
+	public static final class Result {
+		private final Status status;
+		private final Estimate estimate;
+
+		public Result(Status status, Estimate estimate) {
+			this.status = status;
+			this.estimate = estimate;
+		}
+
+		public Status status() {
+			return this.status;
+		}
+
+		public Estimate estimate() {
+			return this.estimate;
+		}
+
 		public boolean ok() {
 			return this.status == Status.OK && this.estimate != null;
 		}

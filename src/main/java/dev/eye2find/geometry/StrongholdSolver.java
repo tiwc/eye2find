@@ -29,11 +29,19 @@ public final class StrongholdSolver {
 
 	/**
 	 * One horizontal bearing. The direction is normalized by the constructor.
-	 *
-	 * @param angleSigmaRadians estimated one-sigma bearing error in radians
+	 * (Plain class rather than a record so the older 1.16 builds can target Java 8.)
 	 */
-	public record Ray(double originX, double originZ, double dirX, double dirZ, double angleSigmaRadians) {
-		public Ray {
+	public static final class Ray {
+		private final double originX;
+		private final double originZ;
+		private final double dirX;
+		private final double dirZ;
+		private final double angleSigmaRadians;
+
+		/**
+		 * @param angleSigmaRadians estimated one-sigma bearing error in radians
+		 */
+		public Ray(double originX, double originZ, double dirX, double dirZ, double angleSigmaRadians) {
 			double length = Math.hypot(dirX, dirZ);
 			if (!(length > 1.0e-9) || !Double.isFinite(length)) {
 				throw new IllegalArgumentException("Ray direction must be a finite, non-zero vector");
@@ -44,12 +52,35 @@ public final class StrongholdSolver {
 			if (!Double.isFinite(angleSigmaRadians) || angleSigmaRadians < 0.0) {
 				throw new IllegalArgumentException("Angular uncertainty must be finite and non-negative");
 			}
-			dirX /= length;
-			dirZ /= length;
+			this.originX = originX;
+			this.originZ = originZ;
+			this.dirX = dirX / length;
+			this.dirZ = dirZ / length;
+			this.angleSigmaRadians = angleSigmaRadians;
 		}
 
 		public Ray(double originX, double originZ, double dirX, double dirZ) {
 			this(originX, originZ, dirX, dirZ, 0.0);
+		}
+
+		public double originX() {
+			return this.originX;
+		}
+
+		public double originZ() {
+			return this.originZ;
+		}
+
+		public double dirX() {
+			return this.dirX;
+		}
+
+		public double dirZ() {
+			return this.dirZ;
+		}
+
+		public double angleSigmaRadians() {
+			return this.angleSigmaRadians;
 		}
 	}
 
@@ -64,8 +95,53 @@ public final class StrongholdSolver {
 	 * @param rayAngleDegrees      acute angle between the two infinite lines
 	 * @param estimatedErrorBlocks estimated radius of the target point's uncertainty
 	 */
-	public record Estimate(double x, double z, double distanceFromFirst, double distanceFromSecond,
-			double separation, double rayAngleDegrees, double estimatedErrorBlocks) {
+	public static final class Estimate {
+		private final double x;
+		private final double z;
+		private final double distanceFromFirst;
+		private final double distanceFromSecond;
+		private final double separation;
+		private final double rayAngleDegrees;
+		private final double estimatedErrorBlocks;
+
+		public Estimate(double x, double z, double distanceFromFirst, double distanceFromSecond,
+				double separation, double rayAngleDegrees, double estimatedErrorBlocks) {
+			this.x = x;
+			this.z = z;
+			this.distanceFromFirst = distanceFromFirst;
+			this.distanceFromSecond = distanceFromSecond;
+			this.separation = separation;
+			this.rayAngleDegrees = rayAngleDegrees;
+			this.estimatedErrorBlocks = estimatedErrorBlocks;
+		}
+
+		public double x() {
+			return this.x;
+		}
+
+		public double z() {
+			return this.z;
+		}
+
+		public double distanceFromFirst() {
+			return this.distanceFromFirst;
+		}
+
+		public double distanceFromSecond() {
+			return this.distanceFromSecond;
+		}
+
+		public double separation() {
+			return this.separation;
+		}
+
+		public double rayAngleDegrees() {
+			return this.rayAngleDegrees;
+		}
+
+		public double estimatedErrorBlocks() {
+			return this.estimatedErrorBlocks;
+		}
 	}
 
 	/**
@@ -74,7 +150,35 @@ public final class StrongholdSolver {
 	 * @param separation      horizontal distance between launch points (always available)
 	 * @param rayAngleDegrees acute angle between the two lines (always available)
 	 */
-	public record SolveResult(Status status, Estimate estimate, double separation, double rayAngleDegrees) {
+	public static final class SolveResult {
+		private final Status status;
+		private final Estimate estimate;
+		private final double separation;
+		private final double rayAngleDegrees;
+
+		public SolveResult(Status status, Estimate estimate, double separation, double rayAngleDegrees) {
+			this.status = status;
+			this.estimate = estimate;
+			this.separation = separation;
+			this.rayAngleDegrees = rayAngleDegrees;
+		}
+
+		public Status status() {
+			return this.status;
+		}
+
+		public Estimate estimate() {
+			return this.estimate;
+		}
+
+		public double separation() {
+			return this.separation;
+		}
+
+		public double rayAngleDegrees() {
+			return this.rayAngleDegrees;
+		}
+
 		public boolean ok() {
 			return this.status == Status.OK;
 		}

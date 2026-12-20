@@ -16,7 +16,6 @@ import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -46,14 +45,6 @@ import net.minecraft.world.entity.projectile.EyeOfEnder;
 public final class StrongholdSession {
 	/** How long a locally used eye waits for its matching entity to appear. */
 	private static final int PENDING_TIMEOUT_TICKS = 60;
-	/** An eye may spawn a little from where the client predicted the use. */
-	private static final double MATCH_RADIUS_BLOCKS = 6.0;
-	/** A flight shorter than this lacks enough angular information to trust. */
-	private static final double MIN_USABLE_FLIGHT_BLOCKS = 0.5;
-	/** The error margin (blocks) at which a three-or-more-eye search is complete. */
-	private static final double REFINE_ERROR_THRESHOLD_BLOCKS = 3.0;
-	/** At or below this spacing, a close-throw warning uses stronger wording. */
-	private static final double VERY_CLOSE_WARNING_BLOCKS = 10.0;
 	private static final long TICKS_PER_SECOND = 20L;
 
 	private final Deque<PendingThrow> pending = new ArrayDeque<>();
@@ -130,7 +121,11 @@ public final class StrongholdSession {
 	public void onClientTick(Minecraft client) {
 		if (client.level != this.trackedLevel) {
 			this.trackedLevel = client.level;
-			this.clearSearch();
+			if (this.resetOnDimensionChange()) {
+				this.clearSearch();
+			} else {
+				this.abandonInFlight();
+			}
 		}
 		if (client.level == null || client.player == null) {
 			return;
@@ -159,7 +154,7 @@ public final class StrongholdSession {
 
 			boolean ready = gone
 					|| capture.age >= captureTicks
-					|| (capture.tracker.isReturning() && capture.age >= 6);
+					|| (capture.tracker.isReturning() && capture.age >= this.earlyReturnTicks());
 			if (!ready) {
 				continue;
 			}
@@ -178,7 +173,7 @@ public final class StrongholdSession {
 	// Commands
 	// ------------------------------------------------------------------
 
-	public void resetByCommand(FabricClientCommandSource source) {
+	public void resetByCommand(CommandFeedback source) {
 		this.clearSearch();
 		this.sendKey(source, ChatFormatting.GREEN, "eye2find.chat.reset");
 	}
@@ -187,7 +182,7 @@ public final class StrongholdSession {
 	 * Executed by clicking {@code [Count it]} on a close-throw warning. The token makes sure
 	 * a stale chat link cannot count a different throw or a throw from a finished search.
 	 */
-	public void confirmByCommand(int token, FabricClientCommandSource source) {
+	public void confirmByCommand(int token, CommandFeedback source) {
 		PendingConfirmation confirmation = this.pendingConfirmation;
 		if (confirmation == null || confirmation.token != token || confirmation.generation != this.generation) {
 			this.sendKey(source, ChatFormatting.YELLOW, "eye2find.chat.confirm.expired");
@@ -203,16 +198,19 @@ public final class StrongholdSession {
 		this.acceptThrow(confirmation.ray, confirmation.fit, true);
 	}
 
-	public void sendHelp(FabricClientCommandSource source) {
+	public void sendHelp(CommandFeedback source) {
 		this.sendKey(source, ChatFormatting.AQUA, "eye2find.command.help.1",
 				this.minimumThrowSeparation());
 		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.2");
-		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.3");
-		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.4");
+		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.3",
+				formatThreshold(this.refinementErrorThresholdBlocks()));
+		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.4",
+				formatThreshold(this.refinementErrorThresholdBlocks()));
 		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.5");
+		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.6");
 	}
 
-	public void sendStatus(FabricClientCommandSource source) {
+	public void sendStatus(CommandFeedback source) {
 		int measured = this.throwsThisSearch.size();
 		int inFlight = this.active.size() + this.pending.size();
 		boolean awaitingConfirmation = this.pendingConfirmation != null;
@@ -221,11 +219,11 @@ public final class StrongholdSession {
 			return;
 		}
 
-		String flightSuffix = inFlight == 0 ? "" : Component.translatable(
+		String flightSuffix = inFlight == 0 ? "" : ChatComponents.translate(
 				inFlight == 1 ? "eye2find.status.in_flight.one" : "eye2find.status.in_flight.other",
 				inFlight).getString();
 		String awaitingSuffix = awaitingConfirmation
-				? Component.translatable("eye2find.status.awaiting_suffix").getString() : "";
+				? ChatComponents.translate("eye2find.status.awaiting_suffix").getString() : "";
 		if (measured == 1) {
 			this.sendKey(source, ChatFormatting.AQUA, "eye2find.status.summary.one",
 					flightSuffix, awaitingSuffix);
@@ -236,22 +234,24 @@ public final class StrongholdSession {
 
 		for (ThrowRecord record : this.throwsThisSearch) {
 			String confirmedSuffix = record.forced
-					? Component.translatable("eye2find.status.confirmed_suffix").getString() : "";
+					? ChatComponents.translate("eye2find.status.confirmed_suffix").getString() : "";
+			int precision = Eye2FindConfig.get().coordinatePrecision();
 			this.sendKey(source, ChatFormatting.WHITE, "eye2find.status.eye",
-					record.number, Math.round(record.ray.originX()), Math.round(record.ray.originZ()),
+					record.number, ChatComponents.formatCoordinate(record.ray.originX(), precision),
+					ChatComponents.formatCoordinate(record.ray.originZ(), precision),
 					formatBearing(record.fit.bearingDegrees()), confirmedSuffix);
 		}
 
 		if (measured >= 2) {
 			Candidate estimate = this.findBestEstimate();
 			if (estimate != null) {
-				source.sendFeedback(ChatComponents.estimate(Math.round(estimate.x), Math.round(estimate.z),
-						estimate.errorBlocks, currentLanguage()));
+				source.send(this.estimateComponent(estimate));
 				if (this.thirdEyeEnabled() && measured == 2) {
 					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.throw_third");
 				} else if (this.thirdEyeEnabled() && measured >= 3
-						&& estimate.errorBlocks > REFINE_ERROR_THRESHOLD_BLOCKS) {
-					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.above_three");
+						&& estimate.errorBlocks > this.refinementErrorThresholdBlocks()) {
+					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.above_three",
+							formatThreshold(this.refinementErrorThresholdBlocks()));
 				}
 			} else {
 				this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.no_geometry",
@@ -280,7 +280,8 @@ public final class StrongholdSession {
 
 		TrajectoryTracker tracker = capture.tracker;
 		Fit fit = tracker.fit();
-		if (fit == null || fit.points() < 2 || fit.maxDistance() < MIN_USABLE_FLIGHT_BLOCKS) {
+		if (fit == null || fit.points() < this.minimumFlightPoints()
+				|| fit.maxDistance() < this.minimumUsableFlightBlocks()) {
 			this.chatKey(ChatFormatting.RED, "eye2find.chat.unreadable");
 			return;
 		}
@@ -288,7 +289,12 @@ public final class StrongholdSession {
 		Ray ray = new Ray(tracker.originX(), tracker.originZ(), fit.dirX(), fit.dirZ(), fit.angularSigmaRadians());
 		CloseMatch close = this.findTooClose(ray);
 		if (close != null) {
-			this.offerCountConfirmation(ray, fit, close);
+			if (this.confirmCloseThrows()) {
+				this.offerCountConfirmation(ray, fit, close);
+			} else {
+				this.chatKey(ChatFormatting.YELLOW, "eye2find.chat.close_ignored", close.eye.number,
+						formatDecimal(close.distance), this.minimumThrowSeparation());
+			}
 			return;
 		}
 
@@ -312,8 +318,11 @@ public final class StrongholdSession {
 				fit.angularSigmaRadians(), fit.points(), fit.maxDistance());
 
 		// The only routine per-eye feedback: its registered position and measured angle.
-		this.chatComponent(ChatComponents.registered(record.number, Math.round(ray.originX()),
-				Math.round(ray.originZ()), formatBearing(fit.bearingDegrees())));
+		int precision = Eye2FindConfig.get().coordinatePrecision();
+		this.chatComponent(ChatComponents.registered(record.number,
+				ChatComponents.formatCoordinate(ray.originX(), precision),
+				ChatComponents.formatCoordinate(ray.originZ(), precision),
+				formatBearing(fit.bearingDegrees())));
 
 		if (this.throwsThisSearch.size() == 1) {
 			return;
@@ -321,17 +330,23 @@ public final class StrongholdSession {
 
 		Candidate best = this.findBestEstimate();
 		if (best != null) {
-			this.chatComponent(ChatComponents.estimate(Math.round(best.x), Math.round(best.z),
-					best.errorBlocks, currentLanguage()));
+			this.chatComponent(this.estimateComponent(best));
 			boolean thirdEye = this.thirdEyeEnabled();
+			int maxEyes = Eye2FindConfig.get().maxEyesPerSearch();
 			if (!thirdEye || (this.throwsThisSearch.size() >= 3
-					&& best.errorBlocks <= REFINE_ERROR_THRESHOLD_BLOCKS)) {
+					&& best.errorBlocks <= this.refinementErrorThresholdBlocks())
+					|| (maxEyes > 0 && this.throwsThisSearch.size() >= maxEyes)) {
 				this.clearSearch();
 			}
 			return;
 		}
 
 		this.announceGuidance(record);
+		int maxEyes = Eye2FindConfig.get().maxEyesPerSearch();
+		if (maxEyes > 0 && this.throwsThisSearch.size() >= maxEyes) {
+			this.clearSearch();
+			return;
+		}
 		if (!this.thirdEyeEnabled() && this.throwsThisSearch.size() >= 2) {
 			this.clearSearch();
 		}
@@ -358,7 +373,7 @@ public final class StrongholdSession {
 			}
 		}
 
-		if (this.throwsThisSearch.size() >= 3) {
+		if (this.useMultiRaySolver() && this.throwsThisSearch.size() >= this.multiRayMinEyes()) {
 			List<Ray> rays = new ArrayList<>(this.throwsThisSearch.size());
 			for (ThrowRecord record : this.throwsThisSearch) {
 				rays.add(record.ray);
@@ -414,10 +429,10 @@ public final class StrongholdSession {
 		this.pendingConfirmation = new PendingConfirmation(token, this.generation, ray, fit);
 		this.lastActivityTick = this.clientTick;
 
-		boolean veryClose = close.distance <= VERY_CLOSE_WARNING_BLOCKS;
+		boolean veryClose = close.distance <= this.veryCloseWarningBlocks();
 		String key = veryClose ? "eye2find.chat.very_close" : "eye2find.chat.too_close";
 		ChatFormatting color = veryClose ? ChatFormatting.RED : ChatFormatting.YELLOW;
-		Component body = Component.translatable(key, close.eye.number,
+		Component body = ChatComponents.translate(key, close.eye.number,
 				formatDecimal(close.distance), this.minimumThrowSeparation());
 
 		this.chatComponent(ChatComponents.prefix(body, color)
@@ -452,10 +467,10 @@ public final class StrongholdSession {
 
 		if (failures.size() == 1 && failures.contains(Status.TOO_CLOSE)) {
 			Component partner = closestTooClose == null
-					? Component.translatable("eye2find.chat.guidance.previous")
-					: Component.translatable("eye2find.chat.guidance.eye", closestTooClose.number);
+					? ChatComponents.translate("eye2find.chat.guidance.previous")
+					: ChatComponents.translate("eye2find.chat.guidance.eye", closestTooClose.number);
 			int distance = Math.max(1, (int) Math.floor(largestTooCloseSeparation));
-			this.chatComponent(ChatComponents.prefix(Component.translatable(
+			this.chatComponent(ChatComponents.prefix(ChatComponents.translate(
 					"eye2find.chat.guidance.too_close", partner, distance,
 					this.minimumThrowSeparation()), ChatFormatting.YELLOW));
 			return;
@@ -491,9 +506,9 @@ public final class StrongholdSession {
 		}
 	}
 
-	private void sendKey(FabricClientCommandSource source, ChatFormatting color,
+	private void sendKey(CommandFeedback source, ChatFormatting color,
 			String translationKey, Object... args) {
-		source.sendFeedback(ChatComponents.line(color, translationKey, args));
+		source.send(ChatComponents.line(color, translationKey, args));
 	}
 
 	private static String formatBearing(double bearing) {
@@ -503,6 +518,13 @@ public final class StrongholdSession {
 
 	private static String formatDecimal(double value) {
 		return String.format(Locale.ROOT, "%.1f", value);
+	}
+
+	private static String formatThreshold(double value) {
+		if (value == Math.rint(value)) {
+			return Long.toString(Math.round(value));
+		}
+		return formatDecimal(value);
 	}
 
 	private static String currentLanguage() {
@@ -521,8 +543,48 @@ public final class StrongholdSession {
 		return Eye2FindConfig.get().thirdEyeEnabled();
 	}
 
+	private boolean resetOnDimensionChange() {
+		return Eye2FindConfig.get().resetOnDimensionChange();
+	}
+
+	private boolean confirmCloseThrows() {
+		return Eye2FindConfig.get().confirmCloseThrows();
+	}
+
 	private int captureTicks() {
 		return Eye2FindConfig.get().captureTicks();
+	}
+
+	private int minimumFlightPoints() {
+		return Eye2FindConfig.get().minimumFlightPoints();
+	}
+
+	private int earlyReturnTicks() {
+		return Eye2FindConfig.get().earlyReturnTicks();
+	}
+
+	private double minimumUsableFlightBlocks() {
+		return Eye2FindConfig.get().minimumUsableFlightBlocks();
+	}
+
+	private double veryCloseWarningBlocks() {
+		return Eye2FindConfig.get().veryCloseWarningBlocks();
+	}
+
+	private double refinementErrorThresholdBlocks() {
+		return Eye2FindConfig.get().refinementErrorThresholdBlocks();
+	}
+
+	private boolean useMultiRaySolver() {
+		return Eye2FindConfig.get().useMultiRaySolver();
+	}
+
+	private int multiRayMinEyes() {
+		return Eye2FindConfig.get().multiRayMinEyes();
+	}
+
+	private double matchRadiusBlocks() {
+		return Eye2FindConfig.get().matchRadiusBlocks();
 	}
 
 	private int minimumThrowSeparation() {
@@ -537,13 +599,22 @@ public final class StrongholdSession {
 		return Eye2FindConfig.get().idleResetSeconds() * TICKS_PER_SECOND;
 	}
 
+	private Component estimateComponent(Candidate estimate) {
+		Eye2FindConfig config = Eye2FindConfig.get();
+		ChatComponents.Display display = new ChatComponents.Display(
+				config.showNetherCoordinates(), config.netherCoordinateDivisor(),
+				config.coordinatePrecision(), config.clickToCopy());
+		return ChatComponents.estimate(estimate.x, estimate.z, estimate.errorBlocks,
+				currentLanguage(), display);
+	}
+
 	// ------------------------------------------------------------------
 	// Pending eye matching and helpers
 	// ------------------------------------------------------------------
 
 	private PendingThrow takeMatchingPending(ClientLevel level, EyeOfEnder eye) {
 		PendingThrow best = null;
-		double bestDistance = MATCH_RADIUS_BLOCKS;
+		double bestDistance = this.matchRadiusBlocks();
 		for (PendingThrow candidate : this.pending) {
 			if (candidate.level != level || this.clientTick - candidate.tick > PENDING_TIMEOUT_TICKS) {
 				continue;
@@ -566,6 +637,17 @@ public final class StrongholdSession {
 		}
 	}
 
+	/**
+	 * Drops in-flight measurements and confirmation offers but keeps already accepted
+	 * throws; used when reset_on_dimension_change is disabled.
+	 */
+	private void abandonInFlight() {
+		this.generation++;
+		this.pending.clear();
+		this.active.clear();
+		this.pendingConfirmation = null;
+	}
+
 	private void clearSearch() {
 		this.generation++;
 		this.pending.clear();
@@ -576,19 +658,68 @@ public final class StrongholdSession {
 		this.lastActivityTick = Long.MIN_VALUE;
 	}
 
-	private record Candidate(double x, double z, double errorBlocks) {
+	private static final class Candidate {
+		private final double x;
+		private final double z;
+		private final double errorBlocks;
+
+		private Candidate(double x, double z, double errorBlocks) {
+			this.x = x;
+			this.z = z;
+			this.errorBlocks = errorBlocks;
+		}
 	}
 
-	private record CloseMatch(ThrowRecord eye, double distance) {
+	private static final class CloseMatch {
+		private final ThrowRecord eye;
+		private final double distance;
+
+		private CloseMatch(ThrowRecord eye, double distance) {
+			this.eye = eye;
+			this.distance = distance;
+		}
 	}
 
-	private record PendingThrow(ClientLevel level, long tick, double x, double z) {
+	private static final class PendingThrow {
+		private final ClientLevel level;
+		private final long tick;
+		private final double x;
+		private final double z;
+
+		private PendingThrow(ClientLevel level, long tick, double x, double z) {
+			this.level = level;
+			this.tick = tick;
+			this.x = x;
+			this.z = z;
+		}
 	}
 
-	private record PendingConfirmation(int token, int generation, Ray ray, Fit fit) {
+	private static final class PendingConfirmation {
+		private final int token;
+		private final int generation;
+		private final Ray ray;
+		private final Fit fit;
+
+		private PendingConfirmation(int token, int generation, Ray ray, Fit fit) {
+			this.token = token;
+			this.generation = generation;
+			this.ray = ray;
+			this.fit = fit;
+		}
 	}
 
-	private record ThrowRecord(int number, Ray ray, Fit fit, boolean forced) {
+	private static final class ThrowRecord {
+		private final int number;
+		private final Ray ray;
+		private final Fit fit;
+		private final boolean forced;
+
+		private ThrowRecord(int number, Ray ray, Fit fit, boolean forced) {
+			this.number = number;
+			this.ray = ray;
+			this.fit = fit;
+			this.forced = forced;
+		}
 	}
 
 	private static final class ActiveCapture {

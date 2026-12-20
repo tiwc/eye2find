@@ -153,8 +153,48 @@ public final class TrajectoryTracker {
 	 * Fitted ray information. {@code angularSigmaRadians} is a lower-bounded estimate of
 	 * the bearing's one-sigma error, used to turn geometry into an error estimate.
 	 */
-	public record Fit(double dirX, double dirZ, double angularSigmaRadians, double maxDistance, int points,
-			double angularScatterDegrees) {
+	public static final class Fit {
+		private final double dirX;
+		private final double dirZ;
+		private final double angularSigmaRadians;
+		private final double maxDistance;
+		private final int points;
+		private final double angularScatterDegrees;
+
+		public Fit(double dirX, double dirZ, double angularSigmaRadians, double maxDistance, int points,
+				double angularScatterDegrees) {
+			this.dirX = dirX;
+			this.dirZ = dirZ;
+			this.angularSigmaRadians = angularSigmaRadians;
+			this.maxDistance = maxDistance;
+			this.points = points;
+			this.angularScatterDegrees = angularScatterDegrees;
+		}
+
+		public double dirX() {
+			return this.dirX;
+		}
+
+		public double dirZ() {
+			return this.dirZ;
+		}
+
+		public double angularSigmaRadians() {
+			return this.angularSigmaRadians;
+		}
+
+		public double maxDistance() {
+			return this.maxDistance;
+		}
+
+		public int points() {
+			return this.points;
+		}
+
+		public double angularScatterDegrees() {
+			return this.angularScatterDegrees;
+		}
+
 		public double bearingDegrees() {
 			return TrajectoryTracker.bearingDegrees(this.dirX, this.dirZ);
 		}

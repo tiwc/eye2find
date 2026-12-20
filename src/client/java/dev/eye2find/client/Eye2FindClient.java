@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.projectile.EyeOfEnder;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ public final class Eye2FindClient implements ClientModInitializer {
 				this.session.onUseItem(localPlayer, clientLevel,
 						player.getItemInHand(hand).is(Items.ENDER_EYE));
 			}
-			return InteractionResult.PASS;
+			return InteractionResultHolder.pass(player.getItemInHand(hand));
 		});
 
 		// Fabric fires this after a newly tracked entity has been added to the client level.
@@ -65,26 +65,26 @@ public final class Eye2FindClient implements ClientModInitializer {
 	private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String name) {
 		return ClientCommandManager.literal(name)
 				.executes(context -> {
-					this.session.sendHelp(context.getSource());
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				})
 				.then(ClientCommandManager.literal("help").executes(context -> {
-					this.session.sendHelp(context.getSource());
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("status").executes(context -> {
-					this.session.sendStatus(context.getSource());
+					this.session.sendStatus(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("reset").executes(context -> {
-					this.session.resetByCommand(context.getSource());
+					this.session.resetByCommand(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("confirm")
 						.then(ClientCommandManager.argument("token", IntegerArgumentType.integer(1))
 								.executes(context -> {
 									this.session.confirmByCommand(
-											IntegerArgumentType.getInteger(context, "token"), context.getSource());
+											IntegerArgumentType.getInteger(context, "token"), context.getSource()::sendFeedback);
 									return 1;
 								})));
 	}
