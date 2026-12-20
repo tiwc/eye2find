@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "eye2find",
+	"version": "${version}",
+	"name": "Eye2Find",
+	"description": "Client-side stronghold triangulation. Throw two Eyes of Ender from different spots and Eye2Find reports where to dig in chat.",
+	"authors": [
+		"Lui-CEXcup"
+	],
+	"contact": {
+		"homepage": "https://github.com/Lui-CEXcup/eye2find",
+		"sources": "https://github.com/Lui-CEXcup/eye2find"
+	},
+	"license": "MIT",
+	"icon": "assets/eye2find/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.eye2find.client.Eye2FindClient"
+		]
+	},
+	"custom": {
+		"framework": {
+			"configs": [
+				"dev.eye2find.config.Eye2FindConfig"
+			]
+		}
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*",
+		"framework": ">=0.13.6"
+	},
+	"recommends": {
+		"configured": "*"
+	}
+}

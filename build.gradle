@@ -1,0 +1,99 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.version
+group = project.group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'CurseMaven'
+		url = 'https://www.cursemaven.com'
+		content {
+			includeGroup 'curse.maven'
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"eye2find" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Framework provides the TOML config system that Configured discovers.
+	modImplementation "curse.maven:framework-549225:${project.framework_file_id}"
+	// Configured is optional for players; included only in the dev runtime for testing its UI.
+	modLocalRuntime "curse.maven:configured-457570:${project.configured_file_id}"
+	// Configured opens its config list from Mod Menu or Catalogue; Catalogue works in the
+	// offline dev client, so use it for the UI check.
+	modLocalRuntime "curse.maven:catalogue-459701:${project.catalogue_file_id}"
+	// Framework's released jar embeds these; Loom's remapped dev jar does not carry the
+	// nested jars, so expose them on the dev runtime classpath explicitly.
+	runtimeOnly 'com.electronwill.night-config:core:3.8.3'
+	runtimeOnly 'com.electronwill.night-config:toml:3.8.3'
+	runtimeOnly 'org.javassist:javassist:3.30.2-GA'
+	runtimeOnly 'org.reflections:reflections:0.10.2'
+
+	testImplementation platform('org.junit:junit-bom:5.11.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+	def modVersion = project.version
+	inputs.property 'version', modVersion
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': modVersion
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+test {
+	useJUnitPlatform()
+}
+
+jar {
+	def archiveBase = project.base.archivesName.get()
+	from('LICENSE') {
+		rename { "${it}_${archiveBase}" }
+	}
+}
+
+tasks.register('distJar', Copy) {
+	group = 'build'
+	description = 'Copies the remapped mod jar into dist/.'
+	dependsOn tasks.named('remapJar')
+	from(tasks.named('remapJar'))
+	into(layout.projectDirectory.dir('dist'))
+}
+
+tasks.named('build') {
+	finalizedBy tasks.named('distJar')
+}

@@ -1,0 +1,29 @@
+# Eye2Find default client config.
+# The mod creates this file automatically on first launch at:
+#   <game directory>/config/eye2find-client.toml
+# With Configured 2.7.4+ installed, open the Configured mod list to edit it in-game.
+# Values are read on the next throw, so no game restart is needed.
+
+# General Eye2Find behavior.
+[general]
+	# Allow an optional third eye, and further throws while the error margin is above 3 blocks.
+	# Valid values: true, false
+	enable_third_eye = true
+	# Start a new search after this many seconds without a throw. Set to 0 to disable the idle reset.
+	# Valid range: 0 to 3600 (inclusive)
+	idle_reset_seconds = 300
+
+# Triangulation thresholds.
+[solver]
+	# Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need a click-to-confirm in chat.
+	# Valid range: 4 to 64 (inclusive)
+	minimum_throw_separation = 16
+	# Minimum acute angle between two bearings for a two-eye estimate.
+	# Valid range: 0.05 to 10 (inclusive)
+	minimum_ray_angle_degrees = 0.35
+
+# Eye of Ender flight measurement.
+[capture]
+	# Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat.
+	# Valid range: 12 to 60 (inclusive)
+	capture_ticks = 28

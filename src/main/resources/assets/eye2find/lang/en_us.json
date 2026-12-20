@@ -1,0 +1,15 @@
+{
+	"framework_config.eye2find.client.general": "General",
+	"framework_config.eye2find.client.general.enable_third_eye": "Enable Third Eye",
+	"framework_config.eye2find.client.general.enable_third_eye.tooltip": "Allow an optional third eye, and further throws while the error margin is above 3 blocks.",
+	"framework_config.eye2find.client.general.idle_reset_seconds": "Idle Reset (seconds)",
+	"framework_config.eye2find.client.general.idle_reset_seconds.tooltip": "Start a new search after this many seconds without a throw. 0 disables the idle reset.",
+	"framework_config.eye2find.client.solver": "Solver",
+	"framework_config.eye2find.client.solver.minimum_throw_separation": "Minimum Throw Separation",
+	"framework_config.eye2find.client.solver.minimum_throw_separation.tooltip": "Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need a click-to-confirm in chat.",
+	"framework_config.eye2find.client.solver.minimum_ray_angle_degrees": "Minimum Ray Angle (degrees)",
+	"framework_config.eye2find.client.solver.minimum_ray_angle_degrees.tooltip": "Minimum acute angle between two bearings for a two-eye estimate.",
+	"framework_config.eye2find.client.capture": "Capture",
+	"framework_config.eye2find.client.capture.capture_ticks": "Capture Ticks",
+	"framework_config.eye2find.client.capture.capture_ticks.tooltip": "Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat."
+}
