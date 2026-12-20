@@ -125,8 +125,8 @@ public final class ChatComponents {
 		return coordinates.withStyle(style -> style
 				.withColor(ChatFormatting.GOLD)
 				.withUnderlined(true)
-				.withClickEvent(new ClickEvent.CopyToClipboard(copyText))
-				.withHoverEvent(new HoverEvent.ShowText(
+				.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, copyText))
+				.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
 						translate("eye2find.chat.copy_hover", copyText))));
 	}
 
@@ -167,8 +167,8 @@ public final class ChatComponents {
 		return translate("eye2find.chat.count_it").withStyle(style -> style
 				.withColor(ChatFormatting.GREEN)
 				.withUnderlined(true)
-				.withClickEvent(new ClickEvent.RunCommand("/eye2find confirm " + token))
-				.withHoverEvent(new HoverEvent.ShowText(
+				.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/eye2find confirm " + token))
+				.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
 						translate("eye2find.chat.count_it.hover", nextEyeNumber))));
 	}
 

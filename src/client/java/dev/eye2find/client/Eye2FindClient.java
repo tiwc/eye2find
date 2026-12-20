@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.projectile.EyeOfEnder;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ public final class Eye2FindClient implements ClientModInitializer {
 				this.session.onUseItem(localPlayer, clientLevel,
 						player.getItemInHand(hand).is(Items.ENDER_EYE));
 			}
-			return InteractionResult.PASS;
+			return InteractionResultHolder.pass(player.getItemInHand(hand));
 		});
 
 		// Fabric fires this after a newly tracked entity has been added to the client level.

@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.util.FormattedCharSequence;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,9 @@ import org.junit.jupiter.api.Test;
 class ChatComponentsTest {
 	@BeforeAll
 	static void loadEnglishTranslations() throws IOException {
+		// 1.21.1's HoverEvent static initializer touches ItemStack/registries; bootstrap the game first.
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
 		Map<String, String> translations = new HashMap<>();
 		try (InputStream stream = Files.newInputStream(
 				Path.of("src/main/resources/assets/eye2find/lang/en_us.json"))) {
@@ -123,17 +128,19 @@ class ChatComponentsTest {
 	void estimatedCoordinatesCopyAsSpaceSeparatedXAndZ() {
 		MutableComponent estimate = ChatComponents.estimate(1584L, -112L, 0.6, "en_us");
 		Component coordinates = find(estimate,
-				child -> child.getStyle().getClickEvent() instanceof ClickEvent.CopyToClipboard);
+				child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD);
 		assertNotNull(coordinates);
 		assertEquals("X 1584, Z -112", coordinates.getString());
 		assertTrue(coordinates.getStyle().isUnderlined());
-		ClickEvent.CopyToClipboard copy = assertInstanceOf(ClickEvent.CopyToClipboard.class,
-				coordinates.getStyle().getClickEvent());
-		assertEquals("1584 -112", copy.value());
+		ClickEvent copy = assertInstanceOf(ClickEvent.class, coordinates.getStyle().getClickEvent());
+		assertEquals(ClickEvent.Action.COPY_TO_CLIPBOARD, copy.getAction());
+		assertEquals("1584 -112", copy.getValue());
 
-		HoverEvent.ShowText showText = assertInstanceOf(HoverEvent.ShowText.class,
-				coordinates.getStyle().getHoverEvent());
-		assertEquals("Click to copy: 1584 -112", showText.value().getString());
+		HoverEvent showText = assertInstanceOf(HoverEvent.class, coordinates.getStyle().getHoverEvent());
+		assertEquals(HoverEvent.Action.SHOW_TEXT, showText.getAction());
+		assertEquals("Click to copy: 1584 -112",
+				showText.getValue(HoverEvent.Action.SHOW_TEXT).getString());
 	}
 
 	@Test
@@ -155,13 +162,13 @@ class ChatComponentsTest {
 		assertNotNull(action.getStyle().getColor());
 		assertEquals(ChatFormatting.GREEN.getColor(), action.getStyle().getColor().getValue());
 
-		ClickEvent.RunCommand run = assertInstanceOf(ClickEvent.RunCommand.class,
-				action.getStyle().getClickEvent());
-		assertEquals("/eye2find confirm 42", run.command());
+		ClickEvent run = assertInstanceOf(ClickEvent.class, action.getStyle().getClickEvent());
+		assertEquals(ClickEvent.Action.RUN_COMMAND, run.getAction());
+		assertEquals("/eye2find confirm 42", run.getValue());
 
-		HoverEvent.ShowText showText = assertInstanceOf(HoverEvent.ShowText.class,
-				action.getStyle().getHoverEvent());
-		assertEquals("Count this throw as Eye 3", showText.value().getString());
+		HoverEvent showText = assertInstanceOf(HoverEvent.class, action.getStyle().getHoverEvent());
+		assertEquals(HoverEvent.Action.SHOW_TEXT, showText.getAction());
+		assertEquals("Count this throw as Eye 3", showText.getValue(HoverEvent.Action.SHOW_TEXT).getString());
 	}
 
 	@Test
@@ -208,15 +215,17 @@ class ChatComponentsTest {
 				estimate.getString());
 
 		List<Component> clickables = new ArrayList<>();
-		collect(estimate, child -> child.getStyle().getClickEvent() instanceof ClickEvent.CopyToClipboard,
+		collect(estimate, child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD,
 				clickables);
 		assertEquals(2, clickables.size());
 		assertEquals("X 1584, Z -112", clickables.get(0).getString());
-		assertEquals("1584 -112", ((ClickEvent.CopyToClipboard) clickables.get(0).getStyle().getClickEvent()).value());
+		assertEquals("1584 -112", clickables.get(0).getStyle().getClickEvent().getValue());
 		assertEquals("X 198, Z -14", clickables.get(1).getString());
-		assertEquals("198 -14", ((ClickEvent.CopyToClipboard) clickables.get(1).getStyle().getClickEvent()).value());
-		HoverEvent.ShowText hover = (HoverEvent.ShowText) clickables.get(1).getStyle().getHoverEvent();
-		assertEquals("Click to copy: 198 -14", hover.value().getString());
+		assertEquals("198 -14", clickables.get(1).getStyle().getClickEvent().getValue());
+		HoverEvent hover = clickables.get(1).getStyle().getHoverEvent();
+		assertEquals("Click to copy: 198 -14",
+				hover.getValue(HoverEvent.Action.SHOW_TEXT).getString());
 	}
 
 	@Test
@@ -227,13 +236,12 @@ class ChatComponentsTest {
 				estimate.getString());
 
 		List<Component> clickables = new ArrayList<>();
-		collect(estimate, child -> child.getStyle().getClickEvent() instanceof ClickEvent.CopyToClipboard,
+		collect(estimate, child -> child.getStyle().getClickEvent() != null
+						&& child.getStyle().getClickEvent().getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD,
 				clickables);
 		assertEquals(2, clickables.size());
-		assertEquals("1585.75 -112.04",
-				((ClickEvent.CopyToClipboard) clickables.get(0).getStyle().getClickEvent()).value());
-		assertEquals("396.44 -28.01",
-				((ClickEvent.CopyToClipboard) clickables.get(1).getStyle().getClickEvent()).value());
+		assertEquals("1585.75 -112.04", clickables.get(0).getStyle().getClickEvent().getValue());
+		assertEquals("396.44 -28.01", clickables.get(1).getStyle().getClickEvent().getValue());
 	}
 
 	@Test
