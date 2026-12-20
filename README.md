@@ -9,6 +9,23 @@ Repository: [Lui-CEXcup/eye2find](https://github.com/Lui-CEXcup/eye2find)
 
 ![Eye2Find icon](src/main/resources/assets/eye2find/icon.png)
 
+## Download
+
+**Latest release: Eye2Find 1.1.0** — **[Download eye2find-1.1.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar)**
+
+[All releases](https://github.com/Lui-CEXcup/eye2find/releases) ·
+[Changelog](CHANGELOG.md) ·
+[Install instructions](#install)
+
+| Version | Jar | Notes |
+|---|---|---|
+| **1.1.0** (latest) | [eye2find-1.1.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar) | Current release. No Framework needed; six languages. |
+| 1.0.0 | [eye2find-1.0.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.0.0/eye2find-1.0.0.jar) | Original release. **Requires Framework 0.13.6+** for its config system. |
+
+Every version has a GitHub Release and a matching Git tag (`v1.1.0`, `v1.0.0`), so older
+jars and source code stay accessible. If you are not sure which file to download, choose
+the top row or the **Latest** release on the Releases page.
+
 ## What it does
 
 - Automatically records every accepted Eye of Ender **you** throw: X/Z, angle, and whether
@@ -59,7 +76,8 @@ Configured. Eye2Find manages its own config file and does not require Framework.
    [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) 2.7.4+ and
    [Mod Menu](https://modrinth.com/mod/modmenu) (or
    [Catalogue](https://www.curseforge.com/minecraft/mc-mods/catalogue)) in `mods`.
-4. Put the built [eye2find-1.1.0.jar](dist/eye2find-1.1.0.jar) in the same `mods` folder.
+4. Download [eye2find-1.1.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar)
+   and put it in the same `mods` folder.
 5. Start the game with the Fabric profile.
 
 ## Use
@@ -361,6 +379,22 @@ also verified a Configured edit being saved and reloaded.
    `ru_ru`, and `ja_jp`; check the Configured screen labels and `/eye2find help`/`status`
    in chat.
 
+## Releases and versioning
+
+- **[GitHub Releases](https://github.com/Lui-CEXcup/eye2find/releases)** is the download
+  page. Each release has a versioned jar attached and a short note explaining requirements
+  and changes.
+- **Git tags** (`v1.1.0`, `v1.0.0`) mark the exact released source. Select a tag on GitHub
+  (or run `git checkout v1.0.0`) to see the old version; old jars stay attached to their
+  releases even when the file is removed from `main`.
+- **`main`** is the current development line. The [dist](dist) folder in the repository
+  mirrors the newest jar; older jars live on their release pages.
+- **[CHANGELOG.md](CHANGELOG.md)** lists user-visible changes by version. Release notes are
+  written from the same entries.
+
+No long-lived release branches are needed: tags are immutable pointers to released commits,
+and release assets are independent of `main`.
+
 ## Project layout
 
 ```text
@@ -373,6 +407,7 @@ src/test/java/                         JUnit 5 tests
 config/eye2find-client.toml            Default config reference
 tools/generate_icon.py                 Reproducible icon generator
 dist/eye2find-1.1.0.jar                Ready-to-install mod
+CHANGELOG.md                           Version history shown on release pages
 ```
 
 ## Limitations
