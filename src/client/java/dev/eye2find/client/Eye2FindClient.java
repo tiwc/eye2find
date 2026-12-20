@@ -65,26 +65,27 @@ public final class Eye2FindClient implements ClientModInitializer {
 	private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String name) {
 		return ClientCommandManager.literal(name)
 				.executes(context -> {
-					this.session.sendHelp(context.getSource());
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				})
 				.then(ClientCommandManager.literal("help").executes(context -> {
-					this.session.sendHelp(context.getSource());
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("status").executes(context -> {
-					this.session.sendStatus(context.getSource());
+					this.session.sendStatus(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("reset").executes(context -> {
-					this.session.resetByCommand(context.getSource());
+					this.session.resetByCommand(context.getSource()::sendFeedback);
 					return 1;
 				}))
 				.then(ClientCommandManager.literal("confirm")
 						.then(ClientCommandManager.argument("token", IntegerArgumentType.integer(1))
 								.executes(context -> {
 									this.session.confirmByCommand(
-											IntegerArgumentType.getInteger(context, "token"), context.getSource());
+											IntegerArgumentType.getInteger(context, "token"),
+											context.getSource()::sendFeedback);
 									return 1;
 								})));
 	}

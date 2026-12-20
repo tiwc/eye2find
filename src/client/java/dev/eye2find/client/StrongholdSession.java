@@ -16,7 +16,6 @@ import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -174,7 +173,7 @@ public final class StrongholdSession {
 	// Commands
 	// ------------------------------------------------------------------
 
-	public void resetByCommand(FabricClientCommandSource source) {
+	public void resetByCommand(CommandFeedback source) {
 		this.clearSearch();
 		this.sendKey(source, ChatFormatting.GREEN, "eye2find.chat.reset");
 	}
@@ -183,7 +182,7 @@ public final class StrongholdSession {
 	 * Executed by clicking {@code [Count it]} on a close-throw warning. The token makes sure
 	 * a stale chat link cannot count a different throw or a throw from a finished search.
 	 */
-	public void confirmByCommand(int token, FabricClientCommandSource source) {
+	public void confirmByCommand(int token, CommandFeedback source) {
 		PendingConfirmation confirmation = this.pendingConfirmation;
 		if (confirmation == null || confirmation.token != token || confirmation.generation != this.generation) {
 			this.sendKey(source, ChatFormatting.YELLOW, "eye2find.chat.confirm.expired");
@@ -199,7 +198,7 @@ public final class StrongholdSession {
 		this.acceptThrow(confirmation.ray, confirmation.fit, true);
 	}
 
-	public void sendHelp(FabricClientCommandSource source) {
+	public void sendHelp(CommandFeedback source) {
 		this.sendKey(source, ChatFormatting.AQUA, "eye2find.command.help.1",
 				this.minimumThrowSeparation());
 		this.sendKey(source, ChatFormatting.WHITE, "eye2find.command.help.2");
@@ -211,7 +210,7 @@ public final class StrongholdSession {
 		this.sendKey(source, ChatFormatting.GRAY, "eye2find.command.help.6");
 	}
 
-	public void sendStatus(FabricClientCommandSource source) {
+	public void sendStatus(CommandFeedback source) {
 		int measured = this.throwsThisSearch.size();
 		int inFlight = this.active.size() + this.pending.size();
 		boolean awaitingConfirmation = this.pendingConfirmation != null;
@@ -246,7 +245,7 @@ public final class StrongholdSession {
 		if (measured >= 2) {
 			Candidate estimate = this.findBestEstimate();
 			if (estimate != null) {
-				source.sendFeedback(this.estimateComponent(estimate));
+				source.send(this.estimateComponent(estimate));
 				if (this.thirdEyeEnabled() && measured == 2) {
 					this.sendKey(source, ChatFormatting.GRAY, "eye2find.status.throw_third");
 				} else if (this.thirdEyeEnabled() && measured >= 3
@@ -507,9 +506,9 @@ public final class StrongholdSession {
 		}
 	}
 
-	private void sendKey(FabricClientCommandSource source, ChatFormatting color,
+	private void sendKey(CommandFeedback source, ChatFormatting color,
 			String translationKey, Object... args) {
-		source.sendFeedback(ChatComponents.line(color, translationKey, args));
+		source.send(ChatComponents.line(color, translationKey, args));
 	}
 
 	private static String formatBearing(double bearing) {
