@@ -1,0 +1,1 @@
+Find strongholds by triangulating Eye of Ender throws; click-to-copy coordinates in chat.
