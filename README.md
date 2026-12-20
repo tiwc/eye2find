@@ -212,7 +212,7 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.1.8-hotspot"  # any
 
 The jar is written to `build/libs/eye2find-2.0.0+<mc>.jar` and copied to `dist/` by `distJar`. Run the tests with `.\gradlew.bat test` (60 tests per branch): pair geometry, multi-ray fit/outlier checks, trajectory fitting and simulated flight, clickable chat components (including Nether copy payloads and precision formatting), the TOML store (20 settings, ranges, invalid-value correction, round-trip, raw-edit reload), and locale key/placeholder integrity.
 
-The **26.4.1** build was also started in a dev client: 53 mods loaded and `Eye2Find ready` logged without mod errors. The other versions have been compile/test verified; live in-game verification for them is still useful (especially 1.16.1's channel mixin and 1.20.1). Earlier 1.21.11 runs verified third-eye refinement, `[Count it]`, Configured editing, and multi-language chat.
+Dev-client starts were checked for **26.4.1** (53 mods loaded, `Eye2Find ready`), **1.20.1** (60 mods loaded, `Eye2Find ready`), and **1.16.1** (44 mods loaded, a test world entered, and `/eye2find` answered client-side through the mixin — confirming its refmap and Fabric API `fabric` mod id on 0.18). **1.16.5**, **1.21.1**, and **1.21.11** are compile/test verified; earlier 1.21.11 runs verified third-eye refinement, `[Count it]`, Configured editing, and multi-language chat. Live in-game verification for 1.16.5/1.21.1 is still useful.
 
 ## Releases and versioning
 
