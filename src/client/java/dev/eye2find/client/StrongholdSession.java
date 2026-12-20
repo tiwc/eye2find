@@ -220,11 +220,11 @@ public final class StrongholdSession {
 			return;
 		}
 
-		String flightSuffix = inFlight == 0 ? "" : Component.translatable(
+		String flightSuffix = inFlight == 0 ? "" : ChatComponents.translate(
 				inFlight == 1 ? "eye2find.status.in_flight.one" : "eye2find.status.in_flight.other",
 				inFlight).getString();
 		String awaitingSuffix = awaitingConfirmation
-				? Component.translatable("eye2find.status.awaiting_suffix").getString() : "";
+				? ChatComponents.translate("eye2find.status.awaiting_suffix").getString() : "";
 		if (measured == 1) {
 			this.sendKey(source, ChatFormatting.AQUA, "eye2find.status.summary.one",
 					flightSuffix, awaitingSuffix);
@@ -235,7 +235,7 @@ public final class StrongholdSession {
 
 		for (ThrowRecord record : this.throwsThisSearch) {
 			String confirmedSuffix = record.forced
-					? Component.translatable("eye2find.status.confirmed_suffix").getString() : "";
+					? ChatComponents.translate("eye2find.status.confirmed_suffix").getString() : "";
 			int precision = Eye2FindConfig.get().coordinatePrecision();
 			this.sendKey(source, ChatFormatting.WHITE, "eye2find.status.eye",
 					record.number, ChatComponents.formatCoordinate(record.ray.originX(), precision),
@@ -433,7 +433,7 @@ public final class StrongholdSession {
 		boolean veryClose = close.distance <= this.veryCloseWarningBlocks();
 		String key = veryClose ? "eye2find.chat.very_close" : "eye2find.chat.too_close";
 		ChatFormatting color = veryClose ? ChatFormatting.RED : ChatFormatting.YELLOW;
-		Component body = Component.translatable(key, close.eye.number,
+		Component body = ChatComponents.translate(key, close.eye.number,
 				formatDecimal(close.distance), this.minimumThrowSeparation());
 
 		this.chatComponent(ChatComponents.prefix(body, color)
@@ -468,10 +468,10 @@ public final class StrongholdSession {
 
 		if (failures.size() == 1 && failures.contains(Status.TOO_CLOSE)) {
 			Component partner = closestTooClose == null
-					? Component.translatable("eye2find.chat.guidance.previous")
-					: Component.translatable("eye2find.chat.guidance.eye", closestTooClose.number);
+					? ChatComponents.translate("eye2find.chat.guidance.previous")
+					: ChatComponents.translate("eye2find.chat.guidance.eye", closestTooClose.number);
 			int distance = Math.max(1, (int) Math.floor(largestTooCloseSeparation));
-			this.chatComponent(ChatComponents.prefix(Component.translatable(
+			this.chatComponent(ChatComponents.prefix(ChatComponents.translate(
 					"eye2find.chat.guidance.too_close", partner, distance,
 					this.minimumThrowSeparation()), ChatFormatting.YELLOW));
 			return;

@@ -20,6 +20,15 @@ public final class ChatComponents {
 	private ChatComponents() {
 	}
 
+	/** Version-neutral literal/translatable constructors (1.16 uses TextComponent/TranslatableComponent). */
+	public static MutableComponent text(String value) {
+		return Component.literal(value);
+	}
+
+	public static MutableComponent translate(String key, Object... args) {
+		return Component.translatable(key, args);
+	}
+
 	/** Display options for coordinate-bearing messages. */
 	public static final class Display {
 		private final boolean showNether;
@@ -58,18 +67,18 @@ public final class ChatComponents {
 
 	/** Aqua {@code [Eye2Find] } prefix followed by a literal body in the requested colour. */
 	public static MutableComponent prefix(String body, ChatFormatting color) {
-		return prefix(Component.literal(body), color);
+		return prefix(text(body), color);
 	}
 
 	/** Aqua {@code [Eye2Find] } prefix followed by a translated/component body. */
 	public static MutableComponent prefix(Component body, ChatFormatting color) {
-		return Component.literal(PREFIX).withStyle(ChatFormatting.AQUA)
+		return text(PREFIX).withStyle(ChatFormatting.AQUA)
 				.append(body.copy().withStyle(color));
 	}
 
 	/** A prefixed, translated chat line. */
 	public static MutableComponent line(ChatFormatting color, String translationKey, Object... args) {
-		return prefix(Component.translatable(translationKey, args), color);
+		return prefix(translate(translationKey, args), color);
 	}
 
 	/** The per-eye registration line shown after an eye has been accepted. */
@@ -99,16 +108,16 @@ public final class ChatComponents {
 		if (display.showNether()) {
 			double divisor = display.netherDivisor();
 			MutableComponent nether = coordinateComponent(x / divisor, z / divisor, display, languageCode);
-			return prefix(Component.translatable("eye2find.chat.estimate.with_nether",
+			return prefix(translate("eye2find.chat.estimate.with_nether",
 					coordinates, margin, nether), ChatFormatting.GOLD);
 		}
-		return prefix(Component.translatable("eye2find.chat.estimate", coordinates, margin), ChatFormatting.GOLD);
+		return prefix(translate("eye2find.chat.estimate", coordinates, margin), ChatFormatting.GOLD);
 	}
 
 	private static MutableComponent coordinateComponent(double x, double z, Display display, String languageCode) {
 		String xText = formatCoordinate(x, display.precision());
 		String zText = formatCoordinate(z, display.precision());
-		MutableComponent coordinates = Component.translatable("eye2find.chat.coords", xText, zText);
+		MutableComponent coordinates = translate("eye2find.chat.coords", xText, zText);
 		if (!display.clickToCopy()) {
 			return coordinates.withStyle(ChatFormatting.GOLD);
 		}
@@ -118,7 +127,7 @@ public final class ChatComponents {
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.CopyToClipboard(copyText))
 				.withHoverEvent(new HoverEvent.ShowText(
-						Component.translatable("eye2find.chat.copy_hover", copyText))));
+						translate("eye2find.chat.copy_hover", copyText))));
 	}
 
 	/**
@@ -147,7 +156,7 @@ public final class ChatComponents {
 	public static MutableComponent marginComponent(double errorBlocks, String languageCode) {
 		long margin = Math.max(1L, (long) Math.ceil(errorBlocks));
 		String category = pluralCategory((int) margin, languageCode);
-		return Component.translatable("eye2find.chat.margin." + category, margin);
+		return translate("eye2find.chat.margin." + category, margin);
 	}
 
 	/**
@@ -155,12 +164,12 @@ public final class ChatComponents {
 	 * {@code /eye2find confirm <token>}, which is handled by Fabric's client-command path.
 	 */
 	public static MutableComponent countAction(int token, int nextEyeNumber) {
-		return Component.translatable("eye2find.chat.count_it").withStyle(style -> style
+		return translate("eye2find.chat.count_it").withStyle(style -> style
 				.withColor(ChatFormatting.GREEN)
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.RunCommand("/eye2find confirm " + token))
 				.withHoverEvent(new HoverEvent.ShowText(
-						Component.translatable("eye2find.chat.count_it.hover", nextEyeNumber))));
+						translate("eye2find.chat.count_it.hover", nextEyeNumber))));
 	}
 
 	/**
