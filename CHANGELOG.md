@@ -4,6 +4,21 @@ All notable user-visible changes to Eye2Find. Versions follow
 [Semantic Versioning](https://semver.org/). Each version also has a GitHub Release with its
 jar attached and a matching Git tag.
 
+## [1.1.1] - 2026-12-20
+
+[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.1) ·
+[Download eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar)
+
+### Changed
+
+- Refreshed the mod icon: a cleaner Eye of Ender with a clearer vertical slit pupil,
+  brighter iris, tidier triangulation bearings and throw-point markers, a subtle survey
+  reticle, and a less cluttered background. It stays legible at 32–64 px.
+- `tools/generate_icon.py` was rewritten to produce the new artwork reproducibly.
+
+No gameplay, config, or compatibility changes. Existing config files and translations work
+unchanged.
+
 ## [1.1.0] - 2026-12-20
 
 [Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.0) ·
