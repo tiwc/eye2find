@@ -21,10 +21,17 @@ repositories {
 }
 
 sourceSets {
-	main {
-		java {
-			srcDir 'src/client/java'
-		}
+    main {
+        java {
+            srcDir 'src/client/java'
+        }
+    }
+}
+
+loom {
+	mixin {
+		useLegacyMixinAp = true
+		defaultRefmapName = 'eye2find-refmap.json'
 	}
 }
 
