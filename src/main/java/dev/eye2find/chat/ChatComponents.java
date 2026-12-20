@@ -11,12 +11,49 @@ import net.minecraft.network.chat.MutableComponent;
  * Builds the clickable and localized chat components used by Eye2Find.
  *
  * <p>Kept separate from the client event code so the chat text, click actions, clipboard
- * payloads and plural selection can be unit-tested without starting Minecraft.
+ * payloads, coordinate formatting and plural selection can be unit-tested without starting
+ * Minecraft.
  */
 public final class ChatComponents {
 	public static final String PREFIX = "[Eye2Find] ";
 
 	private ChatComponents() {
+	}
+
+	/** Display options for coordinate-bearing messages. */
+	public static final class Display {
+		private final boolean showNether;
+		private final double netherDivisor;
+		private final int precision;
+		private final boolean clickToCopy;
+
+		public Display(boolean showNether, double netherDivisor, int precision, boolean clickToCopy) {
+			this.showNether = showNether;
+			this.netherDivisor = netherDivisor;
+			this.precision = precision;
+			this.clickToCopy = clickToCopy;
+		}
+
+		public boolean showNether() {
+			return this.showNether;
+		}
+
+		public double netherDivisor() {
+			return this.netherDivisor;
+		}
+
+		public int precision() {
+			return this.precision;
+		}
+
+		public boolean clickToCopy() {
+			return this.clickToCopy;
+		}
+
+		/** Old behaviour: rounded whole-block coordinates, no Nether line, clickable. */
+		public static Display defaults() {
+			return new Display(false, 8.0, 0, true);
+		}
 	}
 
 	/** Aqua {@code [Eye2Find] } prefix followed by a literal body in the requested colour. */
@@ -40,20 +77,66 @@ public final class ChatComponents {
 		return line(ChatFormatting.AQUA, "eye2find.chat.registered", number, x, z, angle);
 	}
 
-	/**
-	 * The estimate line. The coordinate pair is underlined, shows a copy hint on hover,
-	 * and copies {@code "<x> <z>"} when clicked. The margin is rounded up to a whole block.
-	 */
+	/** Registration line with already-formatted coordinate strings. */
+	public static MutableComponent registered(int number, String x, String z, String angle) {
+		return line(ChatFormatting.AQUA, "eye2find.chat.registered", number, x, z, angle);
+	}
+
+	/** Backwards-compatible estimate: defaults, no Nether line. */
 	public static MutableComponent estimate(long x, long z, double errorBlocks, String languageCode) {
-		String copyText = x + " " + z;
-		MutableComponent coordinates = Component.translatable("eye2find.chat.coords", x, z).withStyle(style -> style
+		return estimate((double) x, (double) z, errorBlocks, languageCode, Display.defaults());
+	}
+
+	/**
+	 * The estimate line. Coordinate pairs are underlined and clickable unless the display
+	 * options disable copying. With Nether display enabled, a clickable Nether pair is
+	 * appended to the same message.
+	 */
+	public static MutableComponent estimate(double x, double z, double errorBlocks, String languageCode,
+			Display display) {
+		MutableComponent coordinates = coordinateComponent(x, z, display, languageCode);
+		MutableComponent margin = marginComponent(errorBlocks, languageCode);
+		if (display.showNether()) {
+			double divisor = display.netherDivisor();
+			MutableComponent nether = coordinateComponent(x / divisor, z / divisor, display, languageCode);
+			return prefix(Component.translatable("eye2find.chat.estimate.with_nether",
+					coordinates, margin, nether), ChatFormatting.GOLD);
+		}
+		return prefix(Component.translatable("eye2find.chat.estimate", coordinates, margin), ChatFormatting.GOLD);
+	}
+
+	private static MutableComponent coordinateComponent(double x, double z, Display display, String languageCode) {
+		String xText = formatCoordinate(x, display.precision());
+		String zText = formatCoordinate(z, display.precision());
+		MutableComponent coordinates = Component.translatable("eye2find.chat.coords", xText, zText);
+		if (!display.clickToCopy()) {
+			return coordinates.withStyle(ChatFormatting.GOLD);
+		}
+		String copyText = xText + " " + zText;
+		return coordinates.withStyle(style -> style
 				.withColor(ChatFormatting.GOLD)
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.CopyToClipboard(copyText))
 				.withHoverEvent(new HoverEvent.ShowText(
 						Component.translatable("eye2find.chat.copy_hover", copyText))));
-		MutableComponent margin = marginComponent(errorBlocks, languageCode);
-		return prefix(Component.translatable("eye2find.chat.estimate", coordinates, margin), ChatFormatting.GOLD);
+	}
+
+	/**
+	 * Formats a coordinate using the configured number of decimal places (0-2). Rounds via
+	 * {@link Math#round} so negative values behave symmetrically, and never displays
+	 * {@code -0}.
+	 */
+	public static String formatCoordinate(double value, int precision) {
+		int places = Math.max(0, Math.min(2, precision));
+		if (places == 0) {
+			return Long.toString(Math.round(value));
+		}
+		double factor = places == 1 ? 10.0 : 100.0;
+		double rounded = Math.round(value * factor) / factor;
+		if (rounded == 0.0) {
+			rounded = 0.0;
+		}
+		return String.format(Locale.ROOT, places == 1 ? "%.1f" : "%.2f", rounded);
 	}
 
 	/**

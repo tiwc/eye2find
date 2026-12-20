@@ -32,11 +32,27 @@ class Eye2FindConfigTest {
 		assertTrue(text.contains("[general]"));
 		assertTrue(text.contains("[solver]"));
 		assertTrue(text.contains("[capture]"));
+		assertTrue(text.contains("[display]"));
 		assertTrue(text.contains("enable_third_eye = true"));
 		assertTrue(text.contains("idle_reset_seconds = 300"));
+		assertTrue(text.contains("reset_on_dimension_change = true"));
+		assertTrue(text.contains("confirm_close_throws = true"));
+		assertTrue(text.contains("max_eyes_per_search = 0"));
 		assertTrue(text.contains("minimum_throw_separation = 16"));
 		assertTrue(text.contains("minimum_ray_angle_degrees = 0.35"));
+		assertTrue(text.contains("refinement_error_threshold_blocks = 3.0"));
+		assertTrue(text.contains("use_multi_ray_solver = true"));
+		assertTrue(text.contains("multi_ray_min_eyes = 3"));
+		assertTrue(text.contains("minimum_usable_flight_blocks = 0.5"));
+		assertTrue(text.contains("very_close_warning_blocks = 10.0"));
 		assertTrue(text.contains("capture_ticks = 28"));
+		assertTrue(text.contains("minimum_flight_points = 2"));
+		assertTrue(text.contains("early_return_ticks = 6"));
+		assertTrue(text.contains("match_radius_blocks = 6.0"));
+		assertTrue(text.contains("show_nether_coordinates = true"));
+		assertTrue(text.contains("nether_coordinate_divisor = 8.0"));
+		assertTrue(text.contains("coordinate_precision = 0"));
+		assertTrue(text.contains("click_to_copy = true"));
 		assertTrue(text.contains("# Valid range: 0.05 to 10.0 (inclusive)"),
 				"decimal range hint must use a dot regardless of system locale");
 		assertFalse(text.contains("0,05"));
@@ -46,6 +62,23 @@ class Eye2FindConfigTest {
 		assertEquals(16, config.minimumThrowSeparation());
 		assertEquals(0.35, config.minimumRayAngleDegrees(), 1.0e-12);
 		assertEquals(28, config.captureTicks());
+		assertTrue(config.resetOnDimensionChange());
+		assertTrue(config.confirmCloseThrows());
+		assertEquals(0, config.maxEyesPerSearch());
+		assertEquals(3.0, config.refinementErrorThresholdBlocks(), 1.0e-12);
+		assertTrue(config.useMultiRaySolver());
+		assertEquals(3, config.multiRayMinEyes());
+		assertEquals(0.5, config.minimumUsableFlightBlocks(), 1.0e-12);
+		assertEquals(10.0, config.veryCloseWarningBlocks(), 1.0e-12);
+		assertEquals(2, config.minimumFlightPoints());
+		assertEquals(6, config.earlyReturnTicks());
+		assertEquals(6.0, config.matchRadiusBlocks(), 1.0e-12);
+		assertTrue(config.showNetherCoordinates());
+		assertEquals(8.0, config.netherCoordinateDivisor(), 1.0e-12);
+		assertEquals(0, config.coordinatePrecision());
+		assertTrue(config.clickToCopy());
+		assertEquals(20, config.settings().size());
+		assertEquals(4, config.sections().size());
 		assertFalse(config.isChanged());
 	}
 
@@ -104,13 +137,33 @@ class Eye2FindConfigTest {
 		assertThrows(IllegalArgumentException.class, () -> config.minimumThrowSeparation.set(65));
 		assertThrows(IllegalArgumentException.class, () -> config.minimumRayAngleDegrees.set(0.04));
 		assertThrows(IllegalArgumentException.class, () -> config.minimumRayAngleDegrees.set(10.01));
-		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(11));
+		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(7));
+		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(121));
 		assertThrows(IllegalArgumentException.class, () -> config.idleResetSeconds.set(-1));
+		assertThrows(IllegalArgumentException.class, () -> config.maxEyesPerSearch.set(-1));
+		assertThrows(IllegalArgumentException.class, () -> config.maxEyesPerSearch.set(33));
+		assertThrows(IllegalArgumentException.class, () -> config.refinementErrorThresholdBlocks.set(0.4));
+		assertThrows(IllegalArgumentException.class, () -> config.multiRayMinEyes.set(2));
+		assertThrows(IllegalArgumentException.class, () -> config.multiRayMinEyes.set(9));
+		assertThrows(IllegalArgumentException.class, () -> config.minimumUsableFlightBlocks.set(0.05));
+		assertThrows(IllegalArgumentException.class, () -> config.veryCloseWarningBlocks.set(65.0));
+		assertThrows(IllegalArgumentException.class, () -> config.minimumFlightPoints.set(1));
+		assertThrows(IllegalArgumentException.class, () -> config.minimumFlightPoints.set(13));
+		assertThrows(IllegalArgumentException.class, () -> config.earlyReturnTicks.set(1));
+		assertThrows(IllegalArgumentException.class, () -> config.matchRadiusBlocks.set(0.5));
+		assertThrows(IllegalArgumentException.class, () -> config.netherCoordinateDivisor.set(0.5));
+		assertThrows(IllegalArgumentException.class, () -> config.coordinatePrecision.set(3));
 
 		config.minimumThrowSeparation.set(4);
 		config.minimumRayAngleDegrees.set(10.0);
+		config.captureTicks.set(8);
+		config.refinementErrorThresholdBlocks.set(0.5);
+		config.coordinatePrecision.set(2);
 		assertEquals(4, config.minimumThrowSeparation());
 		assertEquals(10.0, config.minimumRayAngleDegrees(), 1.0e-12);
+		assertEquals(8, config.captureTicks());
+		assertEquals(0.5, config.refinementErrorThresholdBlocks(), 1.0e-12);
+		assertEquals(2, config.coordinatePrecision());
 	}
 
 	@Test
@@ -119,17 +172,47 @@ class Eye2FindConfigTest {
 		Eye2FindConfig config = Eye2FindConfig.load(file);
 		config.enableThirdEye.set(false);
 		config.idleResetSeconds.set(0);
+		config.resetOnDimensionChange.set(false);
+		config.confirmCloseThrows.set(false);
+		config.maxEyesPerSearch.set(5);
 		config.minimumThrowSeparation.set(48);
 		config.minimumRayAngleDegrees.set(4.5);
+		config.refinementErrorThresholdBlocks.set(2.5);
+		config.useMultiRaySolver.set(false);
+		config.multiRayMinEyes.set(5);
+		config.minimumUsableFlightBlocks.set(1.25);
+		config.veryCloseWarningBlocks.set(12.0);
 		config.captureTicks.set(44);
+		config.minimumFlightPoints.set(4);
+		config.earlyReturnTicks.set(10);
+		config.matchRadiusBlocks.set(9.5);
+		config.showNetherCoordinates.set(false);
+		config.netherCoordinateDivisor.set(4.0);
+		config.coordinatePrecision.set(1);
+		config.clickToCopy.set(false);
 		config.saveQuietly();
 
 		Eye2FindConfig reloaded = Eye2FindConfig.load(file);
 		assertFalse(reloaded.thirdEyeEnabled());
 		assertEquals(0, reloaded.idleResetSeconds());
+		assertFalse(reloaded.resetOnDimensionChange());
+		assertFalse(reloaded.confirmCloseThrows());
+		assertEquals(5, reloaded.maxEyesPerSearch());
 		assertEquals(48, reloaded.minimumThrowSeparation());
 		assertEquals(4.5, reloaded.minimumRayAngleDegrees(), 1.0e-12);
+		assertEquals(2.5, reloaded.refinementErrorThresholdBlocks(), 1.0e-12);
+		assertFalse(reloaded.useMultiRaySolver());
+		assertEquals(5, reloaded.multiRayMinEyes());
+		assertEquals(1.25, reloaded.minimumUsableFlightBlocks(), 1.0e-12);
+		assertEquals(12.0, reloaded.veryCloseWarningBlocks(), 1.0e-12);
 		assertEquals(44, reloaded.captureTicks());
+		assertEquals(4, reloaded.minimumFlightPoints());
+		assertEquals(10, reloaded.earlyReturnTicks());
+		assertEquals(9.5, reloaded.matchRadiusBlocks(), 1.0e-12);
+		assertFalse(reloaded.showNetherCoordinates());
+		assertEquals(4.0, reloaded.netherCoordinateDivisor(), 1.0e-12);
+		assertEquals(1, reloaded.coordinatePrecision());
+		assertFalse(reloaded.clickToCopy());
 		assertTrue(reloaded.isChanged());
 
 		reloaded.resetToDefaults();
@@ -138,6 +221,21 @@ class Eye2FindConfigTest {
 		assertEquals(16, reloaded.minimumThrowSeparation());
 		assertEquals(0.35, reloaded.minimumRayAngleDegrees(), 1.0e-12);
 		assertEquals(28, reloaded.captureTicks());
+		assertTrue(reloaded.resetOnDimensionChange());
+		assertTrue(reloaded.confirmCloseThrows());
+		assertEquals(0, reloaded.maxEyesPerSearch());
+		assertEquals(3.0, reloaded.refinementErrorThresholdBlocks(), 1.0e-12);
+		assertTrue(reloaded.useMultiRaySolver());
+		assertEquals(3, reloaded.multiRayMinEyes());
+		assertEquals(0.5, reloaded.minimumUsableFlightBlocks(), 1.0e-12);
+		assertEquals(10.0, reloaded.veryCloseWarningBlocks(), 1.0e-12);
+		assertEquals(2, reloaded.minimumFlightPoints());
+		assertEquals(6, reloaded.earlyReturnTicks());
+		assertEquals(6.0, reloaded.matchRadiusBlocks(), 1.0e-12);
+		assertTrue(reloaded.showNetherCoordinates());
+		assertEquals(8.0, reloaded.netherCoordinateDivisor(), 1.0e-12);
+		assertEquals(0, reloaded.coordinatePrecision());
+		assertTrue(reloaded.clickToCopy());
 		assertFalse(reloaded.isChanged());
 	}
 
