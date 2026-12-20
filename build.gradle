@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 version = project.version
@@ -33,13 +33,8 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// Configured is optional for players. Eye2Find has no compile dependency on Framework
-	// or any config library; it exposes its own TOML config through Configured's provider API.
-	modCompileOnly "curse.maven:configured-457570:${project.configured_file_id}"
-	modLocalRuntime "curse.maven:configured-457570:${project.configured_file_id}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -56,14 +51,14 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 	it.options.encoding = 'UTF-8'
 }
 
 java {
 	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 test {
@@ -79,9 +74,9 @@ jar {
 
 tasks.register('distJar', Copy) {
 	group = 'build'
-	description = 'Copies the remapped mod jar into dist/.'
-	dependsOn tasks.named('remapJar')
-	from(tasks.named('remapJar'))
+	description = 'Copies the unobfuscated mod jar into dist/.'
+	dependsOn tasks.named('jar')
+	from(tasks.named('jar'))
 	into(layout.projectDirectory.dir('dist'))
 }
 

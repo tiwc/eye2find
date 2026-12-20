@@ -5,7 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.eye2find.config.Eye2FindConfig;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
@@ -63,28 +63,28 @@ public final class Eye2FindClient implements ClientModInitializer {
 	}
 
 	private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String name) {
-		return ClientCommandManager.literal(name)
+		return ClientCommands.literal(name)
 				.executes(context -> {
-					this.session.sendHelp(context.getSource());
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				})
-				.then(ClientCommandManager.literal("help").executes(context -> {
-					this.session.sendHelp(context.getSource());
+				.then(ClientCommands.literal("help").executes(context -> {
+					this.session.sendHelp(context.getSource()::sendFeedback);
 					return 1;
 				}))
-				.then(ClientCommandManager.literal("status").executes(context -> {
-					this.session.sendStatus(context.getSource());
+				.then(ClientCommands.literal("status").executes(context -> {
+					this.session.sendStatus(context.getSource()::sendFeedback);
 					return 1;
 				}))
-				.then(ClientCommandManager.literal("reset").executes(context -> {
-					this.session.resetByCommand(context.getSource());
+				.then(ClientCommands.literal("reset").executes(context -> {
+					this.session.resetByCommand(context.getSource()::sendFeedback);
 					return 1;
 				}))
-				.then(ClientCommandManager.literal("confirm")
-						.then(ClientCommandManager.argument("token", IntegerArgumentType.integer(1))
+				.then(ClientCommands.literal("confirm")
+						.then(ClientCommands.argument("token", IntegerArgumentType.integer(1))
 								.executes(context -> {
 									this.session.confirmByCommand(
-											IntegerArgumentType.getInteger(context, "token"), context.getSource());
+											IntegerArgumentType.getInteger(context, "token"), context.getSource()::sendFeedback);
 									return 1;
 								})));
 	}

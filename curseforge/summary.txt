@@ -1,1 +1,1 @@
-Find strongholds by triangulating Eye of Ender throws; click-to-copy coordinates in chat.
+Find strongholds from Eye of Ender throws, with click-to-copy Overworld and Nether coordinates.

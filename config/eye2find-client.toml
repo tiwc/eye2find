@@ -5,24 +5,72 @@
 
 # General Eye2Find behavior.
 [general]
-	# Allow an optional third eye, and further throws while the error margin is above 3 blocks.
+	# Allow an optional third eye, and further throws while the error margin is above the refinement threshold.
 	# Valid values: true, false
 	enable_third_eye = true
 	# Start a new search after this many seconds without a throw. Set to 0 to disable the idle reset.
 	# Valid range: 0 to 3600 (inclusive)
 	idle_reset_seconds = 300
+	# Start a new search when the world or dimension changes. In-flight eye captures are discarded either way.
+	# Valid values: true, false
+	reset_on_dimension_change = true
+	# Offer a clickable confirmation for throws too close to a registered eye. If false, those throws are ignored.
+	# Valid values: true, false
+	confirm_close_throws = true
+	# Stop and clear the search after this many accepted eyes. 0 means unlimited.
+	# Valid range: 0 to 32 (inclusive)
+	max_eyes_per_search = 0
 
-# Triangulation thresholds.
+# Triangulation and completion thresholds.
 [solver]
-	# Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need a click-to-confirm in chat.
+	# Minimum horizontal distance in blocks between a new throw and every registered eye. Closer throws need click-to-confirm.
 	# Valid range: 4 to 64 (inclusive)
 	minimum_throw_separation = 16
 	# Minimum acute angle between two bearings for a two-eye estimate.
 	# Valid range: 0.05 to 10.0 (inclusive)
 	minimum_ray_angle_degrees = 0.35
+	# With third-eye refinement on, the search completes once at least three accepted eyes give an error margin at or below this many blocks.
+	# Valid range: 0.5 to 32.0 (inclusive)
+	refinement_error_threshold_blocks = 3.0
+	# Also use the joint least-squares fit when enough eyes are accepted. The lowest-margin candidate still wins.
+	# Valid values: true, false
+	use_multi_ray_solver = true
+	# Minimum number of accepted eyes before the joint multi-ray fit is considered.
+	# Valid range: 3 to 8 (inclusive)
+	multi_ray_min_eyes = 3
+	# A flight shorter than this many blocks is rejected as unreadable.
+	# Valid range: 0.1 to 10.0 (inclusive)
+	minimum_usable_flight_blocks = 0.5
+	# At or below this distance from a registered eye, a close-throw warning uses the stronger 'Very close' wording.
+	# Valid range: 0.0 to 64.0 (inclusive)
+	very_close_warning_blocks = 10.0
 
 # Eye of Ender flight measurement.
 [capture]
 	# Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat.
-	# Valid range: 12 to 60 (inclusive)
+	# Valid range: 8 to 120 (inclusive)
 	capture_ticks = 28
+	# Minimum number of outbound flight points required to fit a bearing.
+	# Valid range: 2 to 12 (inclusive)
+	minimum_flight_points = 2
+	# Finish a capture early once the eye is visibly returning and has been tracked for this many ticks.
+	# Valid range: 2 to 40 (inclusive)
+	early_return_ticks = 6
+	# How far from your launch position a new Eye of Ender may spawn and still be matched to your throw.
+	# Valid range: 1.0 to 16.0 (inclusive)
+	match_radius_blocks = 6.0
+
+# Chat output and coordinate display.
+[display]
+	# Show Nether portal coordinates alongside the stronghold estimate. Click the Nether coordinates to copy them.
+	# Valid values: true, false
+	show_nether_coordinates = true
+	# Divide Overworld X/Z by this value for the Nether coordinates. The vanilla Nether ratio is 8.
+	# Valid range: 1.0 to 64.0 (inclusive)
+	nether_coordinate_divisor = 8.0
+	# Decimal places shown and copied for coordinates. 0 rounds to whole blocks.
+	# Valid range: 0 to 2 (inclusive)
+	coordinate_precision = 0
+	# Make the estimate coordinates clickable copies. If false, coordinates are plain text.
+	# Valid values: true, false
+	click_to_copy = true
