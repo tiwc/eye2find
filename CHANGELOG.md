@@ -4,6 +4,21 @@ All notable user-visible changes to Eye2Find. Versions follow
 [Semantic Versioning](https://semver.org/). Each version also has a GitHub Release with its
 jar attached and a matching Git tag.
 
+## [2.1.1] - 2026-12-22
+
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v2.1.1) ·
+[Download all jars](https://github.com/tiwc/eye2find/releases/tag/v2.1.1)
+
+### Fixed
+
+- **Xaero's Minimap / World Map waypoints now generate in production Fabric instances.**
+  The Xaero adapter now discovers Minecraft's mapping-dependent resource identifier type
+  from Xaero's own API signature and matches identifier accessors by return type, instead
+  of looking up named Minecraft classes and invoking named Minecraft methods that are
+  remapped to intermediary names at runtime. In 2.1.0 that lookup failed silently (logged
+  only at debug level), so Xaero waypoints were never created while JourneyMap worked.
+  Added reflection regression tests (95 tests total).
+
 ## [2.1.0] - 2026-12-22
 
 [Release page](https://github.com/tiwc/eye2find/releases/tag/v2.1.0) ·
