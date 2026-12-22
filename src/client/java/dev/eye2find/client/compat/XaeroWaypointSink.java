@@ -100,11 +100,19 @@ public final class XaeroWaypointSink implements WaypointSink {
 		Class<?> identifierClass = getOriginMethod.getParameterTypes()[0];
 
 		// Only publish into the currently displayed dimension; Eye2Find's target carries
-		// the dimension of the accepted throws.
+		// the dimension of the accepted throws. A resource key exposes both its registry
+		// and its location through identifier-returning accessors, so match the target
+		// against all candidates instead of trusting reflection order.
 		Object dimensionKey = invoke(world, "getDimId");
 		if (dimensionKey != null) {
-			Object dimensionIdentifier = ReflectiveIdentifiers.asIdentifier(identifierClass, dimensionKey);
-			if (dimensionIdentifier != null && !target.dimensionId().equals(dimensionIdentifier.toString())) {
+			boolean dimensionMatches = false;
+			for (Object candidate : ReflectiveIdentifiers.identifiersOf(identifierClass, dimensionKey)) {
+				if (target.dimensionId().equals(candidate.toString())) {
+					dimensionMatches = true;
+					break;
+				}
+			}
+			if (!dimensionMatches) {
 				return false;
 			}
 		}
