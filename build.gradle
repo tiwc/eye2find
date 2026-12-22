@@ -12,6 +12,13 @@ base {
 repositories {
 	mavenCentral()
 	maven {
+		name = 'BlameJared'
+		url = 'https://maven.blamejared.com'
+		content {
+			includeGroup 'info.journeymap'
+		}
+	}
+	maven {
 		name = 'CurseMaven'
 		url = 'https://www.cursemaven.com'
 		content {
@@ -35,6 +42,10 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Fabric Loader provides SLF4J at runtime; old Minecraft compile classpaths do not expose it.
 	implementation 'org.slf4j:slf4j-api:2.0.17'
+
+	// Optional JourneyMap integration (plugin class is only loaded by JourneyMap itself;
+	// API classes are never bundled in the Eye2Find jar).
+	modCompileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"
 
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'

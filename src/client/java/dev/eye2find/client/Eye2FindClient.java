@@ -1,8 +1,18 @@
 package dev.eye2find.client;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.eye2find.config.Eye2FindConfig;
+import dev.eye2find.config.Eye2FindConfig.Setting;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v1.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v1.FabricClientCommandSource;
@@ -26,6 +36,32 @@ import org.slf4j.LoggerFactory;
 public final class Eye2FindClient implements ClientModInitializer {
 	public static final String MOD_ID = "eye2find";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	private static final SuggestionProvider<FabricClientCommandSource> SETTING_KEYS = (context, builder) -> {
+		List<String> keys = new ArrayList<>();
+		for (Setting<?> setting : Eye2FindConfig.get().settings()) {
+			keys.add(setting.key());
+		}
+		return suggestMatching(keys, builder);
+	};
+
+	private static final SuggestionProvider<FabricClientCommandSource> SETTING_VALUES = (context, builder) -> {
+		Setting<?> setting = Eye2FindConfig.get().findSetting(StringArgumentType.getString(context, "key"));
+		if (setting != null && setting.defaultValue() instanceof Boolean) {
+			return suggestMatching(Arrays.asList("true", "false"), builder);
+		}
+		return builder.buildFuture();
+	};
+
+	private static CompletableFuture<Suggestions> suggestMatching(List<String> options, SuggestionsBuilder builder) {
+		String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+		for (String option : options) {
+			if (option.toLowerCase(Locale.ROOT).startsWith(remaining)) {
+				builder.suggest(option);
+			}
+		}
+		return builder.buildFuture();
+	}
 
 	private final StrongholdSession session = new StrongholdSession();
 
@@ -78,6 +114,47 @@ public final class Eye2FindClient implements ClientModInitializer {
 					this.session.resetByCommand(context.getSource()::sendFeedback);
 					return 1;
 				}))
+				.then(ClientCommandManager.literal("undo").executes(context -> {
+					this.session.undoByCommand(context.getSource()::sendFeedback);
+					return 1;
+				}))
+				.then(ClientCommandManager.literal("waypoint").executes(context -> {
+					this.session.waypointByCommand(context.getSource()::sendFeedback);
+					return 1;
+				}))
+				.then(ClientCommandManager.literal("config")
+						.executes(context -> {
+							this.session.sendConfig(context.getSource()::sendFeedback);
+							return 1;
+						})
+						.then(ClientCommandManager.literal("list").executes(context -> {
+							this.session.sendConfig(context.getSource()::sendFeedback);
+							return 1;
+						}))
+						.then(ClientCommandManager.literal("get")
+								.then(ClientCommandManager.argument("key", StringArgumentType.word())
+										.suggests(SETTING_KEYS)
+										.executes(context -> {
+											this.session.configGet(StringArgumentType.getString(context, "key"),
+													context.getSource()::sendFeedback);
+											return 1;
+										})))
+						.then(ClientCommandManager.literal("set")
+								.then(ClientCommandManager.argument("key", StringArgumentType.word())
+										.suggests(SETTING_KEYS)
+										.then(ClientCommandManager.argument("value", StringArgumentType.word())
+												.suggests(SETTING_VALUES)
+												.executes(context -> {
+													this.session.configSet(
+															StringArgumentType.getString(context, "key"),
+															StringArgumentType.getString(context, "value"),
+															context.getSource()::sendFeedback);
+													return 1;
+												}))))
+						.then(ClientCommandManager.literal("reset").executes(context -> {
+							this.session.configReset(context.getSource()::sendFeedback);
+							return 1;
+						})))
 				.then(ClientCommandManager.literal("confirm")
 						.then(ClientCommandManager.argument("token", IntegerArgumentType.integer(1))
 								.executes(context -> {
