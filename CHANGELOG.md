@@ -4,7 +4,10 @@ All notable user-visible changes to Eye2Find. Versions follow
 [Semantic Versioning](https://semver.org/). Each version also has a GitHub Release with its
 jar attached and a matching Git tag.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-22
+
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v2.1.0) ·
+[Download all jars](https://github.com/tiwc/eye2find/releases/tag/v2.1.0)
 
 ### Added
 
