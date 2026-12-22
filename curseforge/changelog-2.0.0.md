@@ -25,4 +25,4 @@ Fabric Loader 0.20.1 and the matching Fabric API build:
 ### Upgrade
 Replace the jar for your Minecraft version. Existing `config/eye2find-client.toml` is extended with new defaults; set `show_nether_coordinates = false` to restore the previous estimate layout. Old GitHub Release jars remain available.
 
-**Changelog:** https://github.com/Lui-CEXcup/eye2find/blob/main/CHANGELOG.md
+**Changelog:** https://github.com/tiwc/eye2find/blob/main/CHANGELOG.md
