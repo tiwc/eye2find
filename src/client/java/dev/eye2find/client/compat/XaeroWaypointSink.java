@@ -86,7 +86,7 @@ public final class XaeroWaypointSink implements WaypointSink {
 		// the dimension of the accepted throws.
 		Object dimensionKey = invoke(world, "getDimId");
 		if (dimensionKey != null) {
-			Object dimensionIdentifier = invoke(dimensionKey, "identifier");
+			Object dimensionIdentifier = resourceLocation(dimensionKey);
 			if (dimensionIdentifier != null && !target.dimensionId().equals(dimensionIdentifier.toString())) {
 				return false;
 			}
@@ -101,9 +101,15 @@ public final class XaeroWaypointSink implements WaypointSink {
 			return false;
 		}
 
-		Class<?> identifierClass = Class.forName("net.minecraft.resources.Identifier");
-		Object origin = identifierClass.getMethod("fromNamespaceAndPath", String.class, String.class)
-				.invoke(null, ORIGIN_NAMESPACE, ORIGIN_PATH);
+		Class<?> identifierClass = identifierClass();
+		Object origin;
+		try {
+			origin = identifierClass.getMethod("fromNamespaceAndPath", String.class, String.class)
+					.invoke(null, ORIGIN_NAMESPACE, ORIGIN_PATH);
+		} catch (NoSuchMethodException ignored) {
+			origin = identifierClass.getConstructor(String.class, String.class)
+					.newInstance(ORIGIN_NAMESPACE, ORIGIN_PATH);
+		}
 		Object thirdParty = thirdPartyManager.getClass().getMethod("get", identifierClass)
 				.invoke(thirdPartyManager, origin);
 		if (thirdParty == null) {
@@ -159,6 +165,27 @@ public final class XaeroWaypointSink implements WaypointSink {
 	private static Object invoke(Object target, String methodName) throws ReflectiveOperationException {
 		Method method = target.getClass().getMethod(methodName);
 		return method.invoke(target);
+	}
+
+	private static Class<?> identifierClass() throws ClassNotFoundException {
+		try {
+			return Class.forName("net.minecraft.resources.Identifier");
+		} catch (ClassNotFoundException ignored) {
+			return Class.forName("net.minecraft.resources.ResourceLocation");
+		}
+	}
+
+	private static Object resourceLocation(Object resourceKey) {
+		for (String methodName : new String[] {"identifier", "location"}) {
+			try {
+				return invoke(resourceKey, methodName);
+			} catch (NoSuchMethodException ignored) {
+				// Try the other mapping name.
+			} catch (ReflectiveOperationException | RuntimeException exception) {
+				return null;
+			}
+		}
+		return null;
 	}
 
 	@SuppressWarnings({"rawtypes", "unchecked"})
