@@ -6,18 +6,18 @@ Find a stronghold with two Eyes of Ender. Eye2Find is a client-side Fabric mod f
 
 ## Download
 
-**Latest tagged release: [Eye2Find 2.1.1](https://github.com/tiwc/eye2find/releases/tag/v2.1.1)**. The `main` branch targets 26.4.1. Pick the jar for your Minecraft version; use Fabric Loader 0.20.1 and the matching Fabric API build. Client-only — the server needs nothing.
+**Latest tagged release: [Eye2Find 2.1.2](https://github.com/tiwc/eye2find/releases/tag/v2.1.2)**. The `main` branch targets 26.4.1. Pick the jar for your Minecraft version; use Fabric Loader 0.20.1 and the matching Fabric API build. Client-only — the server needs nothing.
 
 | Minecraft | Jar | Fabric API | Java |
 |---|---|---|---|
-| **26.4.1** | [eye2find-2.1.1+26.4.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B26.4.1.jar) | `0.170.0+26.4.1` | 25+ |
-| **1.21.11** | [eye2find-2.1.1+1.21.11.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B1.21.11.jar) | `0.141.7+1.21.11` | 21+ |
-| **1.21.1** | [eye2find-2.1.1+1.21.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B1.21.1.jar) | `0.116.19+1.21.1` | 21+ |
-| **1.20.1** | [eye2find-2.1.1+1.20.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B1.20.1.jar) | `0.92.13+1.20.1` | 17+ |
-| **1.16.5** | [eye2find-2.1.1+1.16.5.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B1.16.5.jar) | `0.42.0+1.16` | 8+ |
-| **1.16.1** | [eye2find-2.1.1+1.16.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.1/eye2find-2.1.1%2B1.16.1.jar) | `0.18.0+build.387-1.16.1` | 8+ |
+| **26.4.1** | [eye2find-2.1.2+26.4.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B26.4.1.jar) | `0.170.0+26.4.1` | 25+ |
+| **1.21.11** | [eye2find-2.1.2+1.21.11.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B1.21.11.jar) | `0.141.7+1.21.11` | 21+ |
+| **1.21.1** | [eye2find-2.1.2+1.21.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B1.21.1.jar) | `0.116.19+1.21.1` | 21+ |
+| **1.20.1** | [eye2find-2.1.2+1.20.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B1.20.1.jar) | `0.92.13+1.20.1` | 17+ |
+| **1.16.5** | [eye2find-2.1.2+1.16.5.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B1.16.5.jar) | `0.42.0+1.16` | 8+ |
+| **1.16.1** | [eye2find-2.1.2+1.16.1.jar](https://github.com/tiwc/eye2find/releases/download/v2.1.2/eye2find-2.1.2%2B1.16.1.jar) | `0.18.0+build.387-1.16.1` | 8+ |
 
-1.16.1 and 1.16.5 are the classic speedrunning versions; 1.21.1 covers the current Any% Glitchless leaderboard. Every jar is attached to the [v2.1.1 release](https://github.com/tiwc/eye2find/releases/tag/v2.1.1), with source on `main` (26.4.1) and `mc/<version>` branches. Older downloads are under [Releases](https://github.com/tiwc/eye2find/releases); changes are in the [changelog](CHANGELOG.md).
+1.16.1 and 1.16.5 are the classic speedrunning versions; 1.21.1 covers the current Any% Glitchless leaderboard. Every jar is attached to the [v2.1.2 release](https://github.com/tiwc/eye2find/releases/tag/v2.1.2), with source on `main` (26.4.1) and `mc/<version>` branches. Older downloads are under [Releases](https://github.com/tiwc/eye2find/releases); changes are in the [changelog](CHANGELOG.md).
 
 ## Use
 

@@ -3,6 +3,9 @@ package dev.eye2find.waypoint;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Reflection helpers for map-mod APIs that are keyed by Minecraft's resource identifier.
@@ -73,18 +76,22 @@ public final class ReflectiveIdentifiers {
 	}
 
 	/**
-	 * Converts a value to the identifier type: either the value already is one (for
-	 * example Xaero's dimension id on older versions) or it exposes a no-argument accessor
-	 * returning one (such as the current {@code ResourceKey} dimension id). Accessors are
-	 * matched by return type so intermediary method names work unchanged.
+	 * Returns every identifier reachable from a value: either the value already is one
+	 * (for example Xaero's dimension id on older versions), or it exposes public
+	 * no-argument accessors returning one (such as {@code ResourceKey}). A resource key
+	 * exposes both its registry and its location, and reflection does not guarantee
+	 * accessor order, so callers that need a specific identifier must compare against
+	 * the expected value instead of relying on the first accessor. Accessors are matched
+	 * by return type so intermediary method names work unchanged.
 	 */
-	public static Object asIdentifier(Class<?> identifierClass, Object value) {
+	public static List<Object> identifiersOf(Class<?> identifierClass, Object value) {
 		if (value == null) {
-			return null;
+			return Collections.emptyList();
 		}
 		if (identifierClass.isInstance(value)) {
-			return value;
+			return Collections.singletonList(value);
 		}
+		List<Object> identifiers = new ArrayList<>();
 		for (Method method : value.getClass().getMethods()) {
 			if (method.getParameterCount() != 0 || method.getReturnType() != identifierClass) {
 				continue;
@@ -92,12 +99,12 @@ public final class ReflectiveIdentifiers {
 			try {
 				Object converted = method.invoke(value);
 				if (converted != null) {
-					return converted;
+					identifiers.add(converted);
 				}
 			} catch (ReflectiveOperationException | RuntimeException ignored) {
 				// Try another accessor if the mapped class exposes more than one.
 			}
 		}
-		return null;
+		return identifiers;
 	}
 }
