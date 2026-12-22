@@ -12,6 +12,13 @@ base {
 repositories {
 	mavenCentral()
 	maven {
+		name = 'BlameJared'
+		url = 'https://maven.blamejared.com'
+		content {
+			includeGroup 'info.journeymap'
+		}
+	}
+	maven {
 		name = 'CurseMaven'
 		url = 'https://www.cursemaven.com'
 		content {
@@ -40,6 +47,10 @@ dependencies {
 	// or any config library; it exposes its own TOML config through Configured's provider API.
 	modCompileOnly "curse.maven:configured-457570:${project.configured_file_id}"
 	modLocalRuntime "curse.maven:configured-457570:${project.configured_file_id}"
+
+	// Optional JourneyMap integration (plugin class is only loaded by JourneyMap itself;
+	// API classes are never bundled in the Eye2Find jar).
+	modCompileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"
 
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
