@@ -93,6 +93,23 @@ public final class Eye2FindClient implements ClientModInitializer {
 			active.session.sendStatus(feedback);
 		} else if ("reset".equals(subcommand)) {
 			active.session.resetByCommand(feedback);
+		} else if ("undo".equals(subcommand)) {
+			active.session.undoByCommand(feedback);
+		} else if ("waypoint".equals(subcommand)) {
+			active.session.waypointByCommand(feedback);
+		} else if ("config".equals(subcommand)) {
+			String action = parts.length >= 3 ? parts[2] : "list";
+			if ("list".equals(action)) {
+				active.session.sendConfig(feedback);
+			} else if ("get".equals(action) && parts.length >= 4) {
+				active.session.configGet(parts[3], feedback);
+			} else if ("set".equals(action) && parts.length >= 5) {
+				active.session.configSet(parts[3], parts[4], feedback);
+			} else if ("reset".equals(action)) {
+				active.session.configReset(feedback);
+			} else {
+				active.session.sendHelp(feedback);
+			}
 		} else if ("confirm".equals(subcommand) && parts.length >= 3) {
 			try {
 				active.session.confirmByCommand(Integer.parseInt(parts[2]), feedback);
