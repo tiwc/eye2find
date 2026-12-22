@@ -53,6 +53,9 @@ class Eye2FindConfigTest {
 		assertTrue(text.contains("nether_coordinate_divisor = 8.0"));
 		assertTrue(text.contains("coordinate_precision = 0"));
 		assertTrue(text.contains("click_to_copy = true"));
+		assertTrue(text.contains("create_waypoints = true"));
+		assertTrue(text.contains("# Valid range: 8 to 80 (inclusive)"));
+		assertTrue(text.contains("# Valid range: 2 to 8 (inclusive)"));
 		assertTrue(text.contains("# Valid range: 0.05 to 10.0 (inclusive)"),
 				"decimal range hint must use a dot regardless of system locale");
 		assertFalse(text.contains("0,05"));
@@ -77,9 +80,21 @@ class Eye2FindConfigTest {
 		assertEquals(8.0, config.netherCoordinateDivisor(), 1.0e-12);
 		assertEquals(0, config.coordinatePrecision());
 		assertTrue(config.clickToCopy());
-		assertEquals(20, config.settings().size());
+		assertTrue(config.createWaypoints());
+		assertEquals(21, config.settings().size());
 		assertEquals(4, config.sections().size());
 		assertFalse(config.isChanged());
+	}
+
+	@Test
+	void shippedSampleConfigMatchesTheGeneratedDefault() throws IOException {
+		Eye2FindConfig generated = Eye2FindConfig.load(this.tempDir.resolve("generated").resolve(Eye2FindConfig.FILE_NAME));
+		assertFalse(generated.isChanged());
+
+		String sample = Files.readString(Path.of("config", Eye2FindConfig.FILE_NAME), StandardCharsets.UTF_8);
+		String rendered = Files.readString(this.tempDir.resolve("generated").resolve(Eye2FindConfig.FILE_NAME),
+				StandardCharsets.UTF_8);
+		assertEquals(rendered, sample, "config/eye2find-client.toml must match the generated default config");
 	}
 
 	@Test
@@ -138,7 +153,7 @@ class Eye2FindConfigTest {
 		assertThrows(IllegalArgumentException.class, () -> config.minimumRayAngleDegrees.set(0.04));
 		assertThrows(IllegalArgumentException.class, () -> config.minimumRayAngleDegrees.set(10.01));
 		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(7));
-		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(121));
+		assertThrows(IllegalArgumentException.class, () -> config.captureTicks.set(81));
 		assertThrows(IllegalArgumentException.class, () -> config.idleResetSeconds.set(-1));
 		assertThrows(IllegalArgumentException.class, () -> config.maxEyesPerSearch.set(-1));
 		assertThrows(IllegalArgumentException.class, () -> config.maxEyesPerSearch.set(33));
@@ -148,7 +163,7 @@ class Eye2FindConfigTest {
 		assertThrows(IllegalArgumentException.class, () -> config.minimumUsableFlightBlocks.set(0.05));
 		assertThrows(IllegalArgumentException.class, () -> config.veryCloseWarningBlocks.set(65.0));
 		assertThrows(IllegalArgumentException.class, () -> config.minimumFlightPoints.set(1));
-		assertThrows(IllegalArgumentException.class, () -> config.minimumFlightPoints.set(13));
+		assertThrows(IllegalArgumentException.class, () -> config.minimumFlightPoints.set(9));
 		assertThrows(IllegalArgumentException.class, () -> config.earlyReturnTicks.set(1));
 		assertThrows(IllegalArgumentException.class, () -> config.matchRadiusBlocks.set(0.5));
 		assertThrows(IllegalArgumentException.class, () -> config.netherCoordinateDivisor.set(0.5));
@@ -157,11 +172,18 @@ class Eye2FindConfigTest {
 		config.minimumThrowSeparation.set(4);
 		config.minimumRayAngleDegrees.set(10.0);
 		config.captureTicks.set(8);
+		config.captureTicks.set(80);
+		config.minimumFlightPoints.set(8);
+		config.minimumUsableFlightBlocks.set(0.1);
+		config.veryCloseWarningBlocks.set(64.0);
 		config.refinementErrorThresholdBlocks.set(0.5);
 		config.coordinatePrecision.set(2);
 		assertEquals(4, config.minimumThrowSeparation());
 		assertEquals(10.0, config.minimumRayAngleDegrees(), 1.0e-12);
-		assertEquals(8, config.captureTicks());
+		assertEquals(80, config.captureTicks());
+		assertEquals(8, config.minimumFlightPoints());
+		assertEquals(0.1, config.minimumUsableFlightBlocks(), 1.0e-12);
+		assertEquals(64.0, config.veryCloseWarningBlocks(), 1.0e-12);
 		assertEquals(0.5, config.refinementErrorThresholdBlocks(), 1.0e-12);
 		assertEquals(2, config.coordinatePrecision());
 	}
@@ -190,6 +212,7 @@ class Eye2FindConfigTest {
 		config.netherCoordinateDivisor.set(4.0);
 		config.coordinatePrecision.set(1);
 		config.clickToCopy.set(false);
+		config.createWaypoints.set(false);
 		config.saveQuietly();
 
 		Eye2FindConfig reloaded = Eye2FindConfig.load(file);
@@ -213,6 +236,7 @@ class Eye2FindConfigTest {
 		assertEquals(4.0, reloaded.netherCoordinateDivisor(), 1.0e-12);
 		assertEquals(1, reloaded.coordinatePrecision());
 		assertFalse(reloaded.clickToCopy());
+		assertFalse(reloaded.createWaypoints());
 		assertTrue(reloaded.isChanged());
 
 		reloaded.resetToDefaults();
@@ -236,7 +260,46 @@ class Eye2FindConfigTest {
 		assertEquals(8.0, reloaded.netherCoordinateDivisor(), 1.0e-12);
 		assertEquals(0, reloaded.coordinatePrecision());
 		assertTrue(reloaded.clickToCopy());
+		assertTrue(reloaded.createWaypoints());
 		assertFalse(reloaded.isChanged());
+	}
+
+	@Test
+	void loadNormalizesCrossFieldConflicts() throws IOException {
+		Files.writeString(this.configFile(), String.join("\n",
+				"[solver]",
+				"minimum_throw_separation = 4",
+				"very_close_warning_blocks = 10.0",
+				"[capture]",
+				"capture_ticks = 8",
+				"minimum_flight_points = 8",
+				"early_return_ticks = 40"), StandardCharsets.UTF_8);
+
+		Eye2FindConfig config = Eye2FindConfig.load(this.configFile());
+		assertEquals(8, config.captureTicks());
+		assertEquals(8, config.minimumFlightPoints());
+		assertEquals(8, config.earlyReturnTicks());
+		assertEquals(3.0, config.veryCloseWarningBlocks(), 1.0e-12);
+
+		String corrected = Files.readString(this.configFile());
+		assertTrue(corrected.contains("early_return_ticks = 8"));
+		assertTrue(corrected.contains("very_close_warning_blocks = 3.0"));
+	}
+
+	@Test
+	void earlyReturnIsRaisedToMinimumFlightPoints() throws IOException {
+		Files.writeString(this.configFile(), String.join("\n",
+				"[capture]",
+				"capture_ticks = 80",
+				"minimum_flight_points = 8",
+				"early_return_ticks = 2"), StandardCharsets.UTF_8);
+
+		Eye2FindConfig config = Eye2FindConfig.load(this.configFile());
+		assertEquals(80, config.captureTicks());
+		assertEquals(8, config.minimumFlightPoints());
+		assertEquals(8, config.earlyReturnTicks());
+		Eye2FindConfig reloaded = Eye2FindConfig.load(this.configFile());
+		assertEquals(8, reloaded.earlyReturnTicks());
 	}
 
 	@Test

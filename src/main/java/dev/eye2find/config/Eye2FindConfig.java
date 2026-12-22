@@ -24,8 +24,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The file is <code>config/eye2find-client.toml</code>, with grouped sections and
  * comments. Values are read by the client session on demand. A small file-stat check lets
- * raw edits apply on the next throw. The optional Configured integration exposes these
- * same settings through its custom-provider API and calls {@link #save()} after edits.
+ * raw edits apply on the next throw. The settings list and accessors are public so other
+ * ports can expose the same options through an optional in-game editor.
  *
  * <p>This class deliberately sticks to Java 8 APIs so the 1.16 ports share the same store.
  */
@@ -72,6 +72,7 @@ public final class Eye2FindConfig {
 	public final Setting<Double> netherCoordinateDivisor;
 	public final Setting<Integer> coordinatePrecision;
 	public final Setting<Boolean> clickToCopy;
+	public final Setting<Boolean> createWaypoints;
 
 	private final List<Setting<?>> settings;
 	private final Path file;
@@ -133,7 +134,7 @@ public final class Eye2FindConfig {
 				"With third-eye refinement on, the search completes once at least three accepted eyes give an error margin at or below this many blocks.");
 		this.useMultiRaySolver = new Setting<>("solver", "use_multi_ray_solver", ValueKind.BOOLEAN,
 				Boolean.TRUE, null, null,
-				"Also use the joint least-squares fit when enough eyes are accepted. The lowest-margin candidate still wins.");
+				"Prefer the robust joint least-squares fit once enough accepted eyes form a consensus. Without a consensus the lowest-margin pair still wins.");
 		this.multiRayMinEyes = new Setting<>("solver", "multi_ray_min_eyes", ValueKind.INTEGER,
 				3, 3, 8,
 				"Minimum number of accepted eyes before the joint multi-ray fit is considered.");
@@ -145,10 +146,10 @@ public final class Eye2FindConfig {
 				"At or below this distance from a registered eye, a close-throw warning uses the stronger 'Very close' wording.");
 
 		this.captureTicks = new Setting<>("capture", "capture_ticks", ValueKind.INTEGER,
-				28, 8, 120,
+				28, 8, 80,
 				"Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat.");
 		this.minimumFlightPoints = new Setting<>("capture", "minimum_flight_points", ValueKind.INTEGER,
-				2, 2, 12,
+				2, 2, 8,
 				"Minimum number of outbound flight points required to fit a bearing.");
 		this.earlyReturnTicks = new Setting<>("capture", "early_return_ticks", ValueKind.INTEGER,
 				6, 2, 40,
@@ -169,6 +170,9 @@ public final class Eye2FindConfig {
 		this.clickToCopy = new Setting<>("display", "click_to_copy", ValueKind.BOOLEAN,
 				Boolean.TRUE, null, null,
 				"Make the estimate coordinates clickable copies. If false, coordinates are plain text.");
+		this.createWaypoints = new Setting<>("display", "create_waypoints", ValueKind.BOOLEAN,
+				Boolean.TRUE, null, null,
+				"Automatically create or update Eye2Find's own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed) when an estimate is shown.");
 
 		this.settings = Collections.unmodifiableList(Arrays.asList(
 				this.enableThirdEye, this.idleResetSeconds, this.resetOnDimensionChange,
@@ -178,7 +182,7 @@ public final class Eye2FindConfig {
 				this.veryCloseWarningBlocks,
 				this.captureTicks, this.minimumFlightPoints, this.earlyReturnTicks, this.matchRadiusBlocks,
 				this.showNetherCoordinates, this.netherCoordinateDivisor, this.coordinatePrecision,
-				this.clickToCopy));
+				this.clickToCopy, this.createWaypoints));
 	}
 
 	// ------------------------------------------------------------------
@@ -265,8 +269,12 @@ public final class Eye2FindConfig {
 		return this.clickToCopy.get();
 	}
 
+	public boolean createWaypoints() {
+		return this.createWaypoints.get();
+	}
+
 	// ------------------------------------------------------------------
-	// Accessors used by the Configured provider and tests
+	// Accessors used by tests and optional config providers
 	// ------------------------------------------------------------------
 
 	public List<Setting<?>> settings() {
@@ -386,6 +394,9 @@ public final class Eye2FindConfig {
 				corrected = true;
 			}
 		}
+		if (this.normalizeCrossField()) {
+			corrected = true;
+		}
 
 		if (corrected) {
 			this.saveQuietly();
@@ -397,6 +408,48 @@ public final class Eye2FindConfig {
 				LOGGER.warn("Failed to stat {}", this.file, exception);
 			}
 		}
+	}
+
+	/**
+	 * Clamps dependent settings that cannot work together. Called during load so raw
+	 * edits and old config files are normalized before use.
+	 */
+	private boolean normalizeCrossField() {
+		boolean changed = false;
+		int capture = this.captureTicks.get();
+
+		if (this.minimumFlightPoints.get() > capture) {
+			int before = this.minimumFlightPoints.get();
+			this.minimumFlightPoints.set(capture);
+			LOGGER.info("Normalized minimum_flight_points from {} to {} (capture_ticks is {})",
+					before, capture, capture);
+			changed = true;
+		}
+		if (this.earlyReturnTicks.get() > capture) {
+			int before = this.earlyReturnTicks.get();
+			this.earlyReturnTicks.set(capture);
+			LOGGER.info("Normalized early_return_ticks from {} to {} (capture_ticks is {})",
+					before, capture, capture);
+			changed = true;
+		}
+		if (this.earlyReturnTicks.get() < this.minimumFlightPoints.get()) {
+			int before = this.earlyReturnTicks.get();
+			int minimum = this.minimumFlightPoints.get();
+			this.earlyReturnTicks.set(minimum);
+			LOGGER.info("Normalized early_return_ticks from {} to {} (minimum_flight_points is {})",
+					before, minimum, minimum);
+			changed = true;
+		}
+
+		double maxVeryClose = Math.max(0.0, this.minimumThrowSeparation.get() - 1.0);
+		if (this.veryCloseWarningBlocks.get() > maxVeryClose) {
+			double before = this.veryCloseWarningBlocks.get();
+			this.veryCloseWarningBlocks.set(maxVeryClose);
+			LOGGER.info("Normalized very_close_warning_blocks from {} to {} (minimum_throw_separation is {})",
+					before, maxVeryClose, this.minimumThrowSeparation.get());
+			changed = true;
+		}
+		return changed;
 	}
 
 	private static Map<String, String> parse(List<String> lines) {
@@ -434,8 +487,7 @@ public final class Eye2FindConfig {
 		StringBuilder out = new StringBuilder();
 		out.append("# Eye2Find client config.\n");
 		out.append("# Generated automatically at <game directory>/config/").append(FILE_NAME).append(".\n");
-		out.append("# With Configured plus Mod Menu or Catalogue, this can be edited in-game.\n");
-		out.append("# Values are read on the next throw; no game restart is needed.\n");
+		out.append("# Edit with any text editor; values are read on the next throw.\n");
 		for (String section : SECTIONS) {
 			out.append('\n').append("# ").append(SECTION_COMMENTS.get(section)).append('\n');
 			out.append('[').append(section).append("]\n");
@@ -463,8 +515,8 @@ public final class Eye2FindConfig {
 	}
 
 	/**
-	 * One validated option. Kept independent of Minecraft/Configured so it can be tested
-	 * directly and reused by both the session and the optional Configured provider.
+	 * One validated option. Kept independent of Minecraft and config libraries so it can
+	 * be tested directly and reused by the session and optional editors.
 	 */
 	public static final class Setting<T extends Comparable<T>> {
 		private final String section;

@@ -80,6 +80,14 @@ public final class Eye2FindClient implements ClientModInitializer {
 					this.session.resetByCommand(context.getSource()::sendFeedback);
 					return 1;
 				}))
+				.then(ClientCommands.literal("undo").executes(context -> {
+					this.session.undoByCommand(context.getSource()::sendFeedback);
+					return 1;
+				}))
+				.then(ClientCommands.literal("waypoint").executes(context -> {
+					this.session.waypointByCommand(context.getSource()::sendFeedback);
+					return 1;
+				}))
 				.then(ClientCommands.literal("confirm")
 						.then(ClientCommands.argument("token", IntegerArgumentType.integer(1))
 								.executes(context -> {

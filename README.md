@@ -1,12 +1,12 @@
 # Eye2Find
 
-Find a stronghold with two Eyes of Ender. Eye2Find is a client-side Fabric mod for Minecraft Java that records your throws, fits their bearings, and reports where to dig in chat — with click-to-copy **Overworld and Nether coordinates**, optional third-eye refinement, and 20 configurable settings.
+Find a stronghold with two Eyes of Ender. Eye2Find is a client-side Fabric mod for Minecraft Java that records your throws, fits their bearings, and reports where to dig in chat — with click-to-copy **Overworld and Nether coordinates**, optional third-eye refinement, outlier-tolerant multi-ray consensus, optional map-mod waypoints, and 21 configurable settings.
 
 ![Eye2Find icon](src/main/resources/assets/eye2find/icon.png)
 
 ## Download
 
-**Latest release: [Eye2Find 2.0.0](https://github.com/tiwc/eye2find/releases/tag/v2.0.0)**. Pick the jar for your Minecraft version; use Fabric Loader 0.20.1 and the matching Fabric API build. Client-only — the server needs nothing.
+**Latest tagged release: [Eye2Find 2.0.0](https://github.com/tiwc/eye2find/releases/tag/v2.0.0)**. The `main` branch targets 26.4.1 and contains the unreleased improvements described below and in the [changelog](CHANGELOG.md#unreleased). Pick the jar for your Minecraft version; use Fabric Loader 0.20.1 and the matching Fabric API build. Client-only — the server needs nothing.
 
 | Minecraft | Jar | Fabric API | Java |
 |---|---|---|---|
@@ -23,12 +23,22 @@ Find a stronghold with two Eyes of Ender. Eye2Find is a client-side Fabric mod f
 
 1. **Throw an Eye of Ender.** Chat logs its launch point and bearing: `Eye 1 registered — X 9, Z 5, angle 86°.`
 2. **Move 30–60 blocks sideways and throw a second eye.** Chat shows the estimate: `Stronghold estimate — X 1584, Z -112 (±1 block) · Nether X 198, Z -14.` Click either coordinate pair to copy it as `X Z`.
-3. **Throw more eyes to tighten it.** A third eye, and further throws while the margin is above the refinement threshold (default ±3 blocks), refine the same estimate. Throws closer than 16 blocks to a counted eye are not automatically accepted; click **`[Count it]`** to use one.
-4. **Commands:** `/eye2find status`, `/eye2find reset`, `/eye2find help` (alias `/e2f`).
+3. **Throw more eyes to tighten it.** A third eye, and further throws while the margin is above the refinement threshold (default ±3 blocks), refine the same estimate. Once enough eyes agree (three by default), the robust multi-ray solver fits their consensus and drops a disagreeing outlier aimed at a different stronghold. Throws closer than 16 blocks to a counted eye are not automatically accepted; click **`[Count it]`** to use one.
+4. **Commands:** `/eye2find status`, `/eye2find reset`, `/eye2find undo`, `/eye2find waypoint`, `/eye2find help` (alias `/e2f`). `/eye2find undo` removes the most recently counted eye and can restore a search that just completed; `/eye2find waypoint` creates or updates Eye2Find's own stronghold marker in a supported map mod.
+
+## Map waypoints (optional)
+
+If **JourneyMap** or **Xaero's Minimap** is installed, Eye2Find can publish its estimate as that map mod's own native waypoint:
+
+- **JourneyMap** — through JourneyMap's official v2 plugin API under mod id `eye2find`.
+- **Xaero's Minimap** — as the third-party waypoint `eye2find:stronghold`. Xaero's World Map shows it when Xaero's Minimap is also installed; World Map installed alone cannot hold third-party waypoints.
+- With `create_waypoints = true` (default), the marker is created or updated whenever a new estimate is shown. `/eye2find waypoint` updates it manually, including when automatic updates are off.
+- Only Eye2Find-owned entries are created or replaced. Player-created waypoints and other mods' waypoints are never listed, edited, or removed. Both integrations are optional soft dependencies; if neither map mod is installed, Eye2Find works normally and `/eye2find waypoint` reports that no supported map mod is available.
+- Eyes of Ender do not reveal the stronghold's Y coordinate, so the marker uses your current Y with the estimated X/Z in the throws' dimension.
 
 ## Configuration
 
-Eye2Find reads `config/eye2find-client.toml` (created on first launch). The full commented reference, with all 20 settings and valid ranges, is [config/eye2find-client.toml](config/eye2find-client.toml). The settings you are most likely to touch:
+Eye2Find reads `config/eye2find-client.toml` (created on first launch). The full commented reference, with all 21 settings and valid ranges, is [config/eye2find-client.toml](config/eye2find-client.toml). The settings you are most likely to touch:
 
 | Key | Default | Purpose |
 |---|---|---|
@@ -36,25 +46,29 @@ Eye2Find reads `config/eye2find-client.toml` (created on first launch). The full
 | `nether_coordinate_divisor` | `8.0` | Overworld-to-Nether X/Z divisor (vanilla portal ratio is 8). |
 | `coordinate_precision` | `0` | Decimal places (0–2) shown and copied. |
 | `click_to_copy` | `true` | Make estimate coordinates clickable copies. |
+| `create_waypoints` | `true` | Auto-update Eye2Find's own stronghold marker in JourneyMap or Xaero's Minimap when an estimate is shown. |
 | `minimum_throw_separation` | `16` | Blocks from every counted eye before a new throw is auto-accepted. |
 | `refinement_error_threshold_blocks` | `3.0` | Margin at or below which a 3+ eye search completes. |
 | `enable_third_eye` | `true` | Allow third-eye and further refinement throws. |
-| `capture_ticks` | `28` | Ticks spent tracking each eye while fitting its bearing. |
+| `capture_ticks` | `28` | Ticks spent tracking each eye while fitting its bearing (8–80). |
 
-Values are re-read on the next throw. Existing 1.1.x configs are upgraded automatically. The optional [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) editor works only on **1.21.11** (2.7.4+) and **1.21.1** (2.6.3+); edit the TOML on other versions. Framework is never required.
+Values are re-read on the next throw. Existing configs are upgraded automatically. Invalid or missing values are corrected on load, as are conflicting combinations (for example `minimum_flight_points` and `early_return_ticks` are clamped to `capture_ticks`, and `very_close_warning_blocks` is kept below `minimum_throw_separation`). The optional [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) editor exists only in the 1.21.11 (2.7.4+) and 1.21.1 (2.6.3+) builds; on 26.4.1 and other versions edit the TOML directly. Framework is never required.
 
 ## Notes
 
 - Nether X/Z is Overworld X/Z divided by the configured divisor for portal placement — not a separate stronghold location, and rounded to the display precision.
-- X/Z is the stronghold's locate position; it is not guaranteed to be the portal room, and Eyes of Ender do not reveal Y. All counted throws must aim at the same stronghold.
-- A confirmed `[Count it]` bypasses only minimum separation, not the crossing-angle check. New throws replace older confirmation offers. Missing or out-of-range config values are corrected on load.
+- The solver uses only the measured launch points and bearings of your throws. It makes no assumptions about vanilla stronghold placement or ring behaviour, so it still works when a server or another mod changes where strongholds are located.
+- X/Z is the triangulated estimate for the stronghold; it is not guaranteed to be the portal room, and Eyes of Ender do not reveal Y. Map waypoint markers use your current Y with the estimated X/Z and the throws' dimension.
+- With three or more accepted eyes (at least `multi_ray_min_eyes`, default 3), the robust solver gives the largest agreeing consensus precedence over individual pairs, so a single bearing aimed at a different stronghold is ignored. With only two or three throws and no consensus, the lowest-margin pair fallback can still be affected by one bad bearing. Counted throws normally aim at the same stronghold.
+- A confirmed `[Count it]` bypasses only minimum separation, not the crossing-angle check. New throws replace older confirmation offers, and a throw whose eye entity never appears times out after 60 ticks with a chat reminder.
+- A dimension change resets the search by default; in-flight captures are always discarded. Missing or out-of-range config values are corrected on load.
 
 ## Build
 
 `main` targets 26.4.1; other versions live on their `mc/<version>` branches. The build needs JDK 25 (Loom's requirement), and produces one jar per branch:
 
 ```powershell
-.\gradlew.bat test    # 60 tests
+.\gradlew.bat test    # 82 tests
 .\gradlew.bat build   # jar in build/libs/ and dist/
 ```
 

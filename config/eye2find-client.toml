@@ -1,7 +1,6 @@
 # Eye2Find client config.
 # Generated automatically at <game directory>/config/eye2find-client.toml.
-# With Configured plus Mod Menu or Catalogue, this can be edited in-game.
-# Values are read on the next throw; no game restart is needed.
+# Edit with any text editor; values are read on the next throw.
 
 # General Eye2Find behavior.
 [general]
@@ -32,7 +31,7 @@
 	# With third-eye refinement on, the search completes once at least three accepted eyes give an error margin at or below this many blocks.
 	# Valid range: 0.5 to 32.0 (inclusive)
 	refinement_error_threshold_blocks = 3.0
-	# Also use the joint least-squares fit when enough eyes are accepted. The lowest-margin candidate still wins.
+	# Prefer the robust joint least-squares fit once enough accepted eyes form a consensus. Without a consensus the lowest-margin pair still wins.
 	# Valid values: true, false
 	use_multi_ray_solver = true
 	# Minimum number of accepted eyes before the joint multi-ray fit is considered.
@@ -48,10 +47,10 @@
 # Eye of Ender flight measurement.
 [capture]
 	# Ticks to follow an eye before fitting its bearing. Higher is more precise but delays chat.
-	# Valid range: 8 to 120 (inclusive)
+	# Valid range: 8 to 80 (inclusive)
 	capture_ticks = 28
 	# Minimum number of outbound flight points required to fit a bearing.
-	# Valid range: 2 to 12 (inclusive)
+	# Valid range: 2 to 8 (inclusive)
 	minimum_flight_points = 2
 	# Finish a capture early once the eye is visibly returning and has been tracked for this many ticks.
 	# Valid range: 2 to 40 (inclusive)
@@ -74,3 +73,6 @@
 	# Make the estimate coordinates clickable copies. If false, coordinates are plain text.
 	# Valid values: true, false
 	click_to_copy = true
+	# Automatically create or update Eye2Find's own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed) when an estimate is shown.
+	# Valid values: true, false
+	create_waypoints = true
