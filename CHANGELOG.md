@@ -4,6 +4,25 @@ All notable user-visible changes to Eye2Find. Versions follow
 [Semantic Versioning](https://semver.org/). Each version also has a GitHub Release with its
 jar attached and a matching Git tag.
 
+## [2.1.2] - 2026-12-22
+
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v2.1.2) ·
+[Download all jars](https://github.com/tiwc/eye2find/releases/tag/v2.1.2)
+
+### Fixed
+
+- **Xaero's Minimap / World Map waypoints now publish reliably in production Fabric
+  instances.** 2.1.1 discovered Minecraft's identifier type from Xaero's API signature, but
+  converted the displayed world's dimension key by taking the first identifier-returning
+  accessor. A `ResourceKey` exposes both its registry (`minecraft:dimension`) and its
+  location (`minecraft:overworld`), and reflection order is not fixed, so the dimension
+  check could reject every waypoint update silently. The adapter now compares the target
+  dimension against every identifier exposed by the dimension key. Verified in a live
+  1.21.11 Fabric instance with Xaero's Minimap 26.6.2 and World Map 1.47.2: both automatic
+  estimates and `/eye2find waypoint` create the per-stronghold waypoint under the
+  `eye2find:stronghold` origin. Added identifier-accessor regression coverage (95 tests
+  total).
+
 ## [2.1.1] - 2026-12-22
 
 [Release page](https://github.com/tiwc/eye2find/releases/tag/v2.1.1) ·

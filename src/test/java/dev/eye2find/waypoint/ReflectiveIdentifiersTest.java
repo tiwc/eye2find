@@ -1,12 +1,12 @@
 package dev.eye2find.waypoint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ReflectiveIdentifiersTest {
@@ -35,14 +35,17 @@ class ReflectiveIdentifiersTest {
 	}
 
 	@Test
-	void extractsIdentifierFromKeyByReturnTypeInsteadOfMappedMethodName() {
-		FactoryIdentifier id = new FactoryIdentifier("minecraft:overworld");
-		FakeDimensionKey key = new FakeDimensionKey(id);
+	void returnsIdentifierItselfAndEveryKeyAccessorInsteadOfTrustingReflectionOrder() {
+		FactoryIdentifier location = new FactoryIdentifier("minecraft:overworld");
+		FakeDimensionKey key = new FakeDimensionKey(new FactoryIdentifier("minecraft:dimension"), location);
 
-		assertSame(id, ReflectiveIdentifiers.asIdentifier(FactoryIdentifier.class, id));
-		assertSame(id, ReflectiveIdentifiers.asIdentifier(FactoryIdentifier.class, key));
-		assertNull(ReflectiveIdentifiers.asIdentifier(FactoryIdentifier.class, "minecraft:overworld"));
-		assertNull(ReflectiveIdentifiers.asIdentifier(FactoryIdentifier.class, null));
+		assertEquals(List.of(location), ReflectiveIdentifiers.identifiersOf(FactoryIdentifier.class, location));
+		List<Object> extracted = ReflectiveIdentifiers.identifiersOf(FactoryIdentifier.class, key);
+		assertEquals(2, extracted.size());
+		assertTrue(extracted.contains(key.method_41185()));
+		assertTrue(extracted.contains(location));
+		assertTrue(ReflectiveIdentifiers.identifiersOf(FactoryIdentifier.class, "minecraft:overworld").isEmpty());
+		assertTrue(ReflectiveIdentifiers.identifiersOf(FactoryIdentifier.class, null).isEmpty());
 	}
 
 	@Test
@@ -109,14 +112,20 @@ class ReflectiveIdentifiersTest {
 	}
 
 	public static final class FakeDimensionKey {
-		private final FactoryIdentifier id;
+		private final FactoryIdentifier registry;
+		private final FactoryIdentifier location;
 
-		public FakeDimensionKey(FactoryIdentifier id) {
-			this.id = id;
+		public FakeDimensionKey(FactoryIdentifier registry, FactoryIdentifier location) {
+			this.registry = registry;
+			this.location = location;
 		}
 
-		public FactoryIdentifier method_88() {
-			return this.id;
+		public FactoryIdentifier method_41185() {
+			return this.registry;
+		}
+
+		public FactoryIdentifier method_29177() {
+			return this.location;
 		}
 	}
 
