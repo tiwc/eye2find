@@ -1,1 +1,1 @@
-Find strongholds from Eye of Ender throws, with click-to-copy Overworld and Nether coordinates.
+Find strongholds with Eyes of Ender: click-to-copy Overworld/Nether coordinates, per-stronghold map waypoints, and 22 settings.
