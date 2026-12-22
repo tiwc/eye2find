@@ -54,6 +54,8 @@ class Eye2FindConfigTest {
 		assertTrue(text.contains("coordinate_precision = 0"));
 		assertTrue(text.contains("click_to_copy = true"));
 		assertTrue(text.contains("create_waypoints = true"));
+		assertTrue(text.contains("waypoint_merge_radius_blocks = 64.0"));
+		assertTrue(text.contains("# Valid range: 8.0 to 512.0 (inclusive)"));
 		assertTrue(text.contains("# Valid range: 8 to 80 (inclusive)"));
 		assertTrue(text.contains("# Valid range: 2 to 8 (inclusive)"));
 		assertTrue(text.contains("# Valid range: 0.05 to 10.0 (inclusive)"),
@@ -81,7 +83,8 @@ class Eye2FindConfigTest {
 		assertEquals(0, config.coordinatePrecision());
 		assertTrue(config.clickToCopy());
 		assertTrue(config.createWaypoints());
-		assertEquals(21, config.settings().size());
+		assertEquals(64.0, config.waypointMergeRadiusBlocks(), 1.0e-12);
+		assertEquals(22, config.settings().size());
 		assertEquals(4, config.sections().size());
 		assertFalse(config.isChanged());
 	}
@@ -168,6 +171,8 @@ class Eye2FindConfigTest {
 		assertThrows(IllegalArgumentException.class, () -> config.matchRadiusBlocks.set(0.5));
 		assertThrows(IllegalArgumentException.class, () -> config.netherCoordinateDivisor.set(0.5));
 		assertThrows(IllegalArgumentException.class, () -> config.coordinatePrecision.set(3));
+		assertThrows(IllegalArgumentException.class, () -> config.waypointMergeRadiusBlocks.set(7.9));
+		assertThrows(IllegalArgumentException.class, () -> config.waypointMergeRadiusBlocks.set(513.0));
 
 		config.minimumThrowSeparation.set(4);
 		config.minimumRayAngleDegrees.set(10.0);
@@ -178,6 +183,7 @@ class Eye2FindConfigTest {
 		config.veryCloseWarningBlocks.set(64.0);
 		config.refinementErrorThresholdBlocks.set(0.5);
 		config.coordinatePrecision.set(2);
+		config.waypointMergeRadiusBlocks.set(128.0);
 		assertEquals(4, config.minimumThrowSeparation());
 		assertEquals(10.0, config.minimumRayAngleDegrees(), 1.0e-12);
 		assertEquals(80, config.captureTicks());
@@ -186,6 +192,7 @@ class Eye2FindConfigTest {
 		assertEquals(64.0, config.veryCloseWarningBlocks(), 1.0e-12);
 		assertEquals(0.5, config.refinementErrorThresholdBlocks(), 1.0e-12);
 		assertEquals(2, config.coordinatePrecision());
+		assertEquals(128.0, config.waypointMergeRadiusBlocks(), 1.0e-12);
 	}
 
 	@Test
@@ -213,6 +220,7 @@ class Eye2FindConfigTest {
 		config.coordinatePrecision.set(1);
 		config.clickToCopy.set(false);
 		config.createWaypoints.set(false);
+		config.waypointMergeRadiusBlocks.set(96.5);
 		config.saveQuietly();
 
 		Eye2FindConfig reloaded = Eye2FindConfig.load(file);
@@ -237,6 +245,7 @@ class Eye2FindConfigTest {
 		assertEquals(1, reloaded.coordinatePrecision());
 		assertFalse(reloaded.clickToCopy());
 		assertFalse(reloaded.createWaypoints());
+		assertEquals(96.5, reloaded.waypointMergeRadiusBlocks(), 1.0e-12);
 		assertTrue(reloaded.isChanged());
 
 		reloaded.resetToDefaults();
@@ -261,6 +270,7 @@ class Eye2FindConfigTest {
 		assertEquals(0, reloaded.coordinatePrecision());
 		assertTrue(reloaded.clickToCopy());
 		assertTrue(reloaded.createWaypoints());
+		assertEquals(64.0, reloaded.waypointMergeRadiusBlocks(), 1.0e-12);
 		assertFalse(reloaded.isChanged());
 	}
 
@@ -319,6 +329,40 @@ class Eye2FindConfigTest {
 		config.reloadIfChanged();
 		assertEquals(40, config.minimumThrowSeparation());
 		assertEquals(36, config.captureTicks());
+	}
+
+	@Test
+	void commandSettingLookupAndValidationHandleBareAndFullPaths() {
+		Eye2FindConfig config = Eye2FindConfig.load(this.configFile());
+		assertEquals(config.createWaypoints, config.findSetting("create_waypoints"));
+		assertEquals(config.createWaypoints, config.findSetting("DISPLAY.CREATE_WAYPOINTS"));
+		assertEquals(config.createWaypoints, config.findSetting(" display.create_waypoints "));
+		assertEquals(null, config.findSetting("does_not_exist"));
+
+		config.setSettingFromCommand("CREATE_WAYPOINTS", "FALSE");
+		assertFalse(config.createWaypoints());
+		config.setSettingFromCommand("display.waypoint_merge_radius_blocks", "128");
+		assertEquals(128.0, config.waypointMergeRadiusBlocks(), 1.0e-12);
+
+		assertThrows(IllegalArgumentException.class,
+				() -> config.setSettingFromCommand("create_waypoints", "maybe"));
+		assertThrows(IllegalArgumentException.class,
+				() -> config.setSettingFromCommand("waypoint_merge_radius_blocks", "999"));
+		assertThrows(IllegalArgumentException.class,
+				() -> config.setSettingFromCommand("no_such_key", "true"));
+		assertFalse(config.createWaypoints(), "a rejected value must not change the setting");
+		assertEquals(128.0, config.waypointMergeRadiusBlocks(), 1.0e-12);
+	}
+
+	@Test
+	void commandChangeOfCaptureTicksNormalizesDependentSettings() {
+		Eye2FindConfig config = Eye2FindConfig.load(this.configFile());
+		config.setSettingFromCommand("minimum_flight_points", "8");
+		config.setSettingFromCommand("early_return_ticks", "20");
+		config.setSettingFromCommand("capture_ticks", "8");
+		assertEquals(8, config.captureTicks());
+		assertEquals(8, config.minimumFlightPoints());
+		assertEquals(8, config.earlyReturnTicks());
 	}
 
 	@Test

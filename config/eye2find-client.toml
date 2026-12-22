@@ -73,6 +73,9 @@
 	# Make the estimate coordinates clickable copies. If false, coordinates are plain text.
 	# Valid values: true, false
 	click_to_copy = true
-	# Automatically create or update Eye2Find's own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed) when an estimate is shown.
+	# When false, Eye2Find never creates or updates waypoints, either automatically or with /eye2find waypoint. Otherwise Eye2Find creates or updates its own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed).
 	# Valid values: true, false
 	create_waypoints = true
+	# Estimates within this many blocks in the same dimension update the same stronghold waypoint; farther estimates create a new waypoint for a different stronghold.
+	# Valid range: 8.0 to 512.0 (inclusive)
+	waypoint_merge_radius_blocks = 64.0

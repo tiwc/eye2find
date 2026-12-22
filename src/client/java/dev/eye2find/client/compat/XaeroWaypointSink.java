@@ -1,9 +1,15 @@
 package dev.eye2find.client.compat;
 
+import dev.eye2find.waypoint.StrongholdWaypointTracker;
+import dev.eye2find.waypoint.WaypointMatcher;
 import dev.eye2find.waypoint.WaypointSink;
 import dev.eye2find.waypoint.WaypointTarget;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,14 +20,13 @@ import org.slf4j.LoggerFactory;
  * <p>Xaero exposes no compile-time plugin API, so this adapter is reflective and every
  * call is guarded. It writes only under the {@code eye2find:stronghold} third-party
  * origin, leaving the player's own waypoint sets and every other mod's entries untouched.
- * Because third-party waypoints are transient in Xaero, they are reused as session map
- * markers and refreshed whenever Eye2Find publishes an estimate.
+ * Each distinct stronghold gets its own entry id; when the player deletes an entry, the
+ * next publish adds it back.
  */
 public final class XaeroWaypointSink implements WaypointSink {
 	private static final Logger LOGGER = LoggerFactory.getLogger("eye2find/xaero");
 	private static final String ORIGIN_NAMESPACE = "eye2find";
 	private static final String ORIGIN_PATH = "stronghold";
-	private static final String ENTRY_ID = "stronghold";
 
 	private volatile boolean failureLogged;
 
@@ -105,6 +110,33 @@ public final class XaeroWaypointSink implements WaypointSink {
 			return false;
 		}
 
+		// Find entries that belong to the same stronghold (same id or within the merge
+		// radius). Only entries under Eye2Find's own origin are visible here.
+		List<String> matchedIds = new ArrayList<>();
+		String entryId = StrongholdWaypointTracker.entryId(target.id());
+		Object waypointsObject = invoke(thirdParty, "getWaypoints");
+		Map<?, ?> existing = waypointsObject instanceof Map ? (Map<?, ?>) waypointsObject
+				: Collections.emptyMap();
+		for (Map.Entry<?, ?> entry : existing.entrySet()) {
+			if (!(entry.getKey() instanceof String) || entry.getValue() == null) {
+				continue;
+			}
+			String existingId = (String) entry.getKey();
+			Object waypoint = entry.getValue();
+			int x = ((Number) invoke(waypoint, "getX")).intValue();
+			int z = ((Number) invoke(waypoint, "getZ")).intValue();
+			if (WaypointMatcher.matches(existingId, null, x, z, target)) {
+				matchedIds.add(existingId);
+				if (existingId.equals(entryId)) {
+					entryId = existingId;
+				}
+			}
+		}
+		Method removeMethod = thirdParty.getClass().getMethod("remove", String.class);
+		for (String matchedId : matchedIds) {
+			removeMethod.invoke(thirdParty, matchedId);
+		}
+
 		Class<?> waypointClass = Class.forName("xaero.common.minimap.waypoints.Waypoint");
 		Class<?> colorClass = Class.forName("xaero.hud.minimap.waypoint.WaypointColor");
 		Class<?> purposeClass = Class.forName("xaero.hud.minimap.waypoint.WaypointPurpose");
@@ -120,7 +152,7 @@ public final class XaeroWaypointSink implements WaypointSink {
 				target.x(), target.y(), target.z(), target.name(), target.symbol(),
 				color, purpose, Boolean.FALSE, Boolean.FALSE);
 		thirdParty.getClass().getMethod("add", String.class, waypointClass)
-				.invoke(thirdParty, ENTRY_ID, waypoint);
+				.invoke(thirdParty, entryId, waypoint);
 		return true;
 	}
 

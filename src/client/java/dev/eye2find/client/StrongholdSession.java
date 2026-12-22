@@ -6,6 +6,7 @@ import dev.eye2find.config.Eye2FindConfig;
 import dev.eye2find.session.StrongholdCore;
 import dev.eye2find.session.StrongholdCore.Estimate;
 import dev.eye2find.session.StrongholdCore.EyeSnapshot;
+import dev.eye2find.waypoint.StrongholdWaypointTracker;
 import dev.eye2find.waypoint.WaypointRegistry;
 import dev.eye2find.waypoint.WaypointTarget;
 import net.minecraft.ChatFormatting;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.projectile.EyeOfEnder;
  */
 public final class StrongholdSession {
 	private final StrongholdCore core;
+	private final StrongholdWaypointTracker waypointTracker = new StrongholdWaypointTracker();
 	/** Dimension of the most recently shown estimate, so manual updates target the right world. */
 	private String lastEstimateDimensionId;
 
@@ -104,6 +106,12 @@ public final class StrongholdSession {
 	}
 
 	public void waypointByCommand(CommandFeedback source) {
+		Eye2FindConfig config = Eye2FindConfig.get();
+		config.reloadIfChanged();
+		if (!config.createWaypoints()) {
+			source.send(ChatComponents.line(ChatFormatting.YELLOW, "eye2find.chat.waypoint.disabled"));
+			return;
+		}
 		Estimate estimate = this.core.lastEstimate();
 		String dimensionId = this.lastEstimateDimensionId;
 		if (estimate == null || dimensionId == null || !dimensionId.equals(currentDimensionId())) {
@@ -127,6 +135,22 @@ public final class StrongholdSession {
 		this.core.sendStatus(source::send);
 	}
 
+	public void sendConfig(CommandFeedback source) {
+		this.core.sendConfig(source::send);
+	}
+
+	public void configGet(String key, CommandFeedback source) {
+		this.core.sendConfigValue(key, source::send);
+	}
+
+	public void configSet(String key, String value, CommandFeedback source) {
+		this.core.setConfigValue(key, value, source::send);
+	}
+
+	public void configReset(CommandFeedback source) {
+		this.core.resetConfig(source::send);
+	}
+
 	// ------------------------------------------------------------------
 	// Waypoints and chat plumbing
 	// ------------------------------------------------------------------
@@ -137,13 +161,15 @@ public final class StrongholdSession {
 			return WaypointRegistry.publish(null);
 		}
 		int y = (int) Math.floor(client.player.getY());
+		int x = (int) Math.round(estimate.x());
+		int z = (int) Math.round(estimate.z());
+		double mergeRadius = Eye2FindConfig.get().waypointMergeRadiusBlocks();
+		String id = this.waypointTracker.identify(dimensionId, x, z, mergeRadius);
 		String name = ChatComponents.translate("eye2find.waypoint.name").getString();
-		if (name == null || name.isBlank() || name.startsWith("eye2find.")) {
+		if (name == null || name.trim().isEmpty() || name.startsWith("eye2find.")) {
 			name = "Stronghold";
 		}
-		WaypointTarget target = new WaypointTarget(
-				(int) Math.round(estimate.x()), y, (int) Math.round(estimate.z()),
-				dimensionId, name, "S");
+		WaypointTarget target = new WaypointTarget(id, x, y, z, dimensionId, name, "S", mergeRadius);
 		return WaypointRegistry.publish(target);
 	}
 

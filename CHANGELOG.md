@@ -15,15 +15,30 @@ jar attached and a matching Git tag.
   API and never touching player or other-mod waypoints:
   - JourneyMap via a soft `journeymap` plugin entrypoint (JourneyMap API v2; API classes are
     compile-only and never bundled). Only waypoints registered under mod id `eye2find` are
-    replaced.
-  - Xaero's Minimap via Xaero's third-party waypoint container under
-    `eye2find:stronghold`. Xaero's World Map displays it when Xaero's Minimap is installed;
-    World Map alone cannot hold third-party waypoints.
+    managed, and only the entry matching the current stronghold is replaced.
+  - Xaero's Minimap via Xaero's third-party waypoint container under the
+    `eye2find:stronghold` origin. Xaero's World Map displays Eye2Find's markers when Xaero's
+    Minimap is installed; World Map alone cannot hold third-party waypoints.
+  - **Per-stronghold waypoints:** each distinct stronghold gets its own waypoint with a
+    stable id. Estimates within `display.waypoint_merge_radius_blocks` (new setting,
+    default 64, range 8-512) of a known stronghold in the same dimension update that
+    stronghold's waypoint; farther estimates create another waypoint, leaving the first
+    untouched. If the player deletes one of Eye2Find's waypoints, the next estimate or
+    `/eye2find waypoint` recreates it.
   - New `display.create_waypoints` setting (default `true`) automatically creates or
-    updates Eye2Find's marker whenever a new estimate is shown. `/eye2find waypoint`
-    updates it manually, including when automatic updates are off. The marker uses the
-    estimate X/Z, the player's current Y (eyes do not reveal stronghold Y), the throws'
-    dimension, and the localized name.
+    updates Eye2Find's waypoints whenever a new estimate is shown; `/eye2find waypoint`
+    updates them manually. Setting `create_waypoints = false` disables waypoints entirely,
+    both automatic and manual; `/eye2find waypoint` then reports that waypoints are
+    disabled and how to re-enable them. Waypoints use the estimate X/Z, the player's
+    current Y (eyes do not reveal stronghold Y), the throws' dimension, and the localized
+    name.
+- **In-game config command:** `/eye2find config` (or `config list`) lists every setting,
+  `/eye2find config get <key>` shows one value, `/eye2find config set <key> <value>` validates
+  and saves a change, and `/eye2find config reset` restores all defaults. Keys work with or
+  without their section prefix (for example `create_waypoints` or
+  `display.create_waypoints`), case-insensitively; boolean values accept `true`/`false` in
+  any case. Cross-field rules are applied after every change. On versions with the client
+  command API (all except 1.16.1), tab completion suggests keys and boolean values.
 - **Outlier-tolerant multi-ray consensus:** the multi-ray solver now seeds candidate
   intersections from ray pairs, classifies agreeing inliers, refits each distinct inlier
   set with weighted least squares, removes remaining worst violations and expands the
@@ -35,9 +50,10 @@ jar attached and a matching Git tag.
   at least `minimum_flight_points`, and `very_close_warning_blocks` is kept below
   `minimum_throw_separation`. Corrected configs are saved and logged.
 - New unit tests covering the extracted search state machine (undo, confirmations, timeout,
-  dimension changes, guidance, listener isolation), robust solver outlier/consensus cases,
-  waypoint registry fan-out/failure isolation, config cross-field normalization and sample
-  config parity (82 tests total).
+  dimension changes, guidance, listener isolation, config commands), robust solver
+  outlier/consensus cases, waypoint registry fan-out/failure isolation, per-stronghold
+  waypoint tracking and matching, config cross-field normalization and sample config parity
+  (89 tests total).
 
 ### Changed
 
@@ -45,15 +61,16 @@ jar attached and a matching Git tag.
   `minimum_flight_points` is now 2–8 (was 2–12). Configs with out-of-range values are
   corrected on load.
 - Chat feedback now reports a timed-out pending throw, undo results, and map-waypoint
-  updates or unavailability. Help text lists `undo` and `waypoint` and notes that the TOML
-  can be edited with any text editor.
+  updates or unavailability. Help text lists `undo`, `waypoint`, and `config`, and notes
+  that settings can be changed with `/eye2find config` or in the TOML file.
 - Estimate listener failures (optional waypoint backends) are logged and isolated from the
   search state machine. The dimension of each shown estimate is captured with it so manual
   waypoint updates never use an estimate from another dimension.
 - Simplified generated config header/comment wording (no Configured claim on 26.4.1);
   new labels, messages, and solver tooltip are translated in all six shipped locales.
-- README, CurseForge description, config reference, and changelog now document 21 settings
-  and the new commands and optional waypoint integrations.
+- README, CurseForge description, config reference, and changelog now document 22 settings
+  and the new commands, per-stronghold waypoints, config disable switch, and optional
+  waypoint integrations.
 
 ### Fixed
 

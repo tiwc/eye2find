@@ -1,7 +1,9 @@
 package dev.eye2find.client.compat;
 
+import dev.eye2find.waypoint.WaypointMatcher;
 import dev.eye2find.waypoint.WaypointSink;
 import dev.eye2find.waypoint.WaypointTarget;
+import java.util.ArrayList;
 import java.util.List;
 import journeymap.api.v2.client.IClientAPI;
 import journeymap.api.v2.common.waypoint.Waypoint;
@@ -16,11 +18,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * JourneyMap backend using only the official v2 API. All waypoints carry Eye2Find's mod
- * id, and only previously created Eye2Find waypoints are replaced; player waypoints are
- * never listed for removal or modified.
+ * id and a stable stronghold id in custom data. Only the Eye2Find waypoint matching the
+ * current stronghold is replaced; other Eye2Find strongholds and player waypoints are
+ * never touched. A missing waypoint (for example one deleted by the player) is created
+ * again on the next publish.
  */
 final class JourneyMapWaypointSink implements WaypointSink {
 	static final String MOD_ID = "eye2find";
+	static final String ID_CUSTOM_DATA = "eye2find.stronghold_id";
 	private static final Logger LOGGER = LoggerFactory.getLogger("eye2find/journeymap");
 	private static final int WAYPOINT_COLOR = 0xFFAA00;
 
@@ -47,16 +52,26 @@ final class JourneyMapWaypointSink implements WaypointSink {
 	@Override
 	public boolean publish(WaypointTarget target) {
 		try {
-			List<? extends Waypoint> previous = this.api.getWaypoints(MOD_ID);
-			for (Waypoint waypoint : previous) {
+			Identifier dimensionId = Identifier.parse(target.dimensionId());
+			ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, dimensionId);
+
+			List<? extends Waypoint> existing = this.api.getWaypoints(MOD_ID);
+			List<Waypoint> sameStronghold = new ArrayList<>();
+			for (Waypoint waypoint : existing) {
+				String existingId = waypoint.getCustomData(ID_CUSTOM_DATA);
+				if (WaypointMatcher.matches(existingId, waypoint.getPrimaryDimension(),
+						waypoint.getX(), waypoint.getZ(), target)) {
+					sameStronghold.add(waypoint);
+				}
+			}
+			for (Waypoint waypoint : sameStronghold) {
 				this.api.removeWaypoint(MOD_ID, waypoint);
 			}
 
-			Identifier dimensionId = Identifier.parse(target.dimensionId());
-			ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, dimensionId);
 			Waypoint waypoint = WaypointFactory.createWaypoint(MOD_ID,
 					new BlockPos(target.x(), target.y(), target.z()), target.name(), dimension, true);
 			waypoint.setColor(WAYPOINT_COLOR);
+			waypoint.setCustomData(ID_CUSTOM_DATA, target.id());
 			waypoint.setEnabled(true);
 			waypoint.setShowBeacon(true);
 			waypoint.setShowOnMap(true);

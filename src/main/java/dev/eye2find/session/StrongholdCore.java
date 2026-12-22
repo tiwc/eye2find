@@ -2,6 +2,7 @@ package dev.eye2find.session;
 
 import dev.eye2find.chat.ChatComponents;
 import dev.eye2find.config.Eye2FindConfig;
+import dev.eye2find.config.Eye2FindConfig.Setting;
 import dev.eye2find.geometry.MultiRaySolver;
 import dev.eye2find.geometry.StrongholdSolver;
 import dev.eye2find.geometry.StrongholdSolver.Ray;
@@ -299,6 +300,57 @@ public final class StrongholdCore {
 		this.sendKey(feedback, ChatFormatting.GRAY, "eye2find.command.help.5");
 		this.sendKey(feedback, ChatFormatting.GRAY, "eye2find.command.help.6");
 		this.sendKey(feedback, ChatFormatting.GRAY, "eye2find.command.help.7");
+		this.sendKey(feedback, ChatFormatting.GRAY, "eye2find.command.help.8");
+	}
+
+	// ------------------------------------------------------------------
+	// In-game config command
+	// ------------------------------------------------------------------
+
+	public void sendConfig(Consumer<Component> feedback) {
+		this.config.reloadIfChanged();
+		this.sendKey(feedback, ChatFormatting.AQUA, "eye2find.command.config.header", this.config.fileName());
+		for (Setting<?> setting : this.config.settings()) {
+			this.sendKey(feedback, ChatFormatting.GRAY, "eye2find.command.config.entry",
+					setting.path(), setting.formatValue(setting.get()));
+		}
+	}
+
+	public void sendConfigValue(String key, Consumer<Component> feedback) {
+		this.config.reloadIfChanged();
+		Setting<?> setting = this.config.findSetting(key);
+		if (setting == null) {
+			this.sendKey(feedback, ChatFormatting.YELLOW, "eye2find.command.config.unknown", key);
+			return;
+		}
+		this.sendKey(feedback, ChatFormatting.AQUA, "eye2find.command.config.value",
+				setting.path(), setting.formatValue(setting.get()));
+	}
+
+	public void setConfigValue(String key, String rawValue, Consumer<Component> feedback) {
+		this.config.reloadIfChanged();
+		Setting<?> setting = this.config.findSetting(key);
+		if (setting == null) {
+			this.sendKey(feedback, ChatFormatting.YELLOW, "eye2find.command.config.unknown", key);
+			return;
+		}
+		try {
+			Setting<?> updated = this.config.setSettingFromCommand(key, rawValue);
+			this.config.saveQuietly();
+			this.sendKey(feedback, ChatFormatting.GREEN, "eye2find.command.config.set",
+					updated.path(), updated.formatValue(updated.get()));
+		} catch (IllegalArgumentException exception) {
+			this.sendKey(feedback, ChatFormatting.YELLOW, "eye2find.command.config.invalid",
+					rawValue, setting.path(), setting.rangeHint());
+		}
+	}
+
+	public void resetConfig(Consumer<Component> feedback) {
+		this.config.reloadIfChanged();
+		this.config.resetToDefaults();
+		this.config.normalizeCrossField();
+		this.config.saveQuietly();
+		this.sendKey(feedback, ChatFormatting.GREEN, "eye2find.command.config.reset");
 	}
 
 	public void sendStatus(Consumer<Component> feedback) {

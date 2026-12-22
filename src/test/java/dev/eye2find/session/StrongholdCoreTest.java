@@ -368,4 +368,35 @@ class StrongholdCoreTest {
 		assertTrue(joined(this.chat).contains("Eyes don't point to a common spot"),
 				"unexpected chat: " + joined(this.chat));
 	}
+
+	@Test
+	void configCommandsReadSetValidateAndResetSettings() {
+		this.core.sendConfig(this.feedback::add);
+		assertTrue(joined(this.feedback).contains("create_waypoints = true"));
+		assertTrue(joined(this.feedback).contains("waypoint_merge_radius_blocks = 64.0"));
+
+		this.feedback.clear();
+		this.core.setConfigValue("create_waypoints", "FALSE", this.feedback::add);
+		assertTrue(joined(this.feedback).contains("Set display.create_waypoints to false."));
+		assertFalse(this.config.createWaypoints());
+
+		this.feedback.clear();
+		this.core.sendConfigValue("display.create_waypoints", this.feedback::add);
+		assertTrue(joined(this.feedback).contains("display.create_waypoints = false"));
+
+		this.feedback.clear();
+		this.core.setConfigValue("waypoint_merge_radius_blocks", "1", this.feedback::add);
+		assertTrue(joined(this.feedback).contains("Invalid value '1'"));
+		assertEquals(64.0, this.config.waypointMergeRadiusBlocks(), 1.0e-12);
+
+		this.feedback.clear();
+		this.core.sendConfigValue("missing", this.feedback::add);
+		assertTrue(joined(this.feedback).contains("Unknown setting: missing"));
+
+		this.feedback.clear();
+		this.core.resetConfig(this.feedback::add);
+		assertTrue(joined(this.feedback).contains("All settings reset to defaults."));
+		assertTrue(this.config.createWaypoints());
+		assertFalse(this.config.isChanged());
+	}
 }

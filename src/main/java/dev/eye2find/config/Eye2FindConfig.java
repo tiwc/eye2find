@@ -73,6 +73,7 @@ public final class Eye2FindConfig {
 	public final Setting<Integer> coordinatePrecision;
 	public final Setting<Boolean> clickToCopy;
 	public final Setting<Boolean> createWaypoints;
+	public final Setting<Double> waypointMergeRadiusBlocks;
 
 	private final List<Setting<?>> settings;
 	private final Path file;
@@ -172,7 +173,10 @@ public final class Eye2FindConfig {
 				"Make the estimate coordinates clickable copies. If false, coordinates are plain text.");
 		this.createWaypoints = new Setting<>("display", "create_waypoints", ValueKind.BOOLEAN,
 				Boolean.TRUE, null, null,
-				"Automatically create or update Eye2Find's own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed) when an estimate is shown.");
+				"When false, Eye2Find never creates or updates waypoints, either automatically or with /eye2find waypoint. Otherwise Eye2Find creates or updates its own stronghold waypoint in JourneyMap or Xaero's Minimap (also shown on Xaero's World Map when installed).");
+		this.waypointMergeRadiusBlocks = new Setting<>("display", "waypoint_merge_radius_blocks", ValueKind.DOUBLE,
+				64.0, 8.0, 512.0,
+				"Estimates within this many blocks in the same dimension update the same stronghold waypoint; farther estimates create a new waypoint for a different stronghold.");
 
 		this.settings = Collections.unmodifiableList(Arrays.asList(
 				this.enableThirdEye, this.idleResetSeconds, this.resetOnDimensionChange,
@@ -182,7 +186,7 @@ public final class Eye2FindConfig {
 				this.veryCloseWarningBlocks,
 				this.captureTicks, this.minimumFlightPoints, this.earlyReturnTicks, this.matchRadiusBlocks,
 				this.showNetherCoordinates, this.netherCoordinateDivisor, this.coordinatePrecision,
-				this.clickToCopy, this.createWaypoints));
+				this.clickToCopy, this.createWaypoints, this.waypointMergeRadiusBlocks));
 	}
 
 	// ------------------------------------------------------------------
@@ -273,6 +277,10 @@ public final class Eye2FindConfig {
 		return this.createWaypoints.get();
 	}
 
+	public double waypointMergeRadiusBlocks() {
+		return this.waypointMergeRadiusBlocks.get();
+	}
+
 	// ------------------------------------------------------------------
 	// Accessors used by tests and optional config providers
 	// ------------------------------------------------------------------
@@ -293,6 +301,40 @@ public final class Eye2FindConfig {
 
 	public List<String> sections() {
 		return SECTIONS;
+	}
+
+	/**
+	 * Finds a setting by its bare key ({@code create_waypoints}) or full path
+	 * ({@code display.create_waypoints}), case-insensitively.
+	 */
+	public Setting<?> findSetting(String query) {
+		if (query == null) {
+			return null;
+		}
+		String normalized = query.trim().toLowerCase(Locale.ROOT);
+		if (normalized.isEmpty()) {
+			return null;
+		}
+		for (Setting<?> setting : this.settings) {
+			if (setting.path().equals(normalized) || setting.key().equals(normalized)) {
+				return setting;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Sets a setting from a command-line value, validating its type and range and then
+	 * normalizing dependent settings. The caller is responsible for saving.
+	 */
+	public Setting<?> setSettingFromCommand(String query, String raw) {
+		Setting<?> setting = this.findSetting(query);
+		if (setting == null) {
+			throw new IllegalArgumentException("Unknown setting: " + query);
+		}
+		setting.setFromCommand(raw);
+		this.normalizeCrossField();
+		return setting;
 	}
 
 	public String sectionComment(String section) {
@@ -414,7 +456,7 @@ public final class Eye2FindConfig {
 	 * Clamps dependent settings that cannot work together. Called during load so raw
 	 * edits and old config files are normalized before use.
 	 */
-	private boolean normalizeCrossField() {
+	public boolean normalizeCrossField() {
 		boolean changed = false;
 		int capture = this.captureTicks.get();
 
@@ -620,13 +662,25 @@ public final class Eye2FindConfig {
 			this.set(this.parse(raw));
 		}
 
+		/** Parses and validates a command value without modifying the setting on failure. */
+		public void setFromCommand(String raw) {
+			String trimmed = raw == null ? "" : raw.trim();
+			T parsed = this.parse(trimmed);
+			if (!this.isValid(parsed)) {
+				throw new IllegalArgumentException("Value '" + raw + "' is out of range for " + this.path()
+						+ " (" + this.rangeHint() + ")");
+			}
+			this.value = parsed;
+		}
+
 		@SuppressWarnings("unchecked")
 		private T parse(String raw) {
 			if (this.kind == ValueKind.BOOLEAN) {
-				if (!"true".equals(raw) && !"false".equals(raw)) {
+				String normalized = raw.toLowerCase(Locale.ROOT);
+				if (!"true".equals(normalized) && !"false".equals(normalized)) {
 					throw new IllegalArgumentException("Not a boolean: " + raw);
 				}
-				return (T) Boolean.valueOf(raw);
+				return (T) Boolean.valueOf(normalized);
 			}
 			if (this.kind == ValueKind.INTEGER) {
 				return (T) Integer.valueOf(Integer.parseInt(raw));

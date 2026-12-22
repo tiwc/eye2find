@@ -1,6 +1,6 @@
 # Eye2Find
 
-**Find a stronghold with two Eyes of Ender.** Eye2Find is a client-side Fabric mod for Minecraft Java **1.16.1, 1.16.5, 1.20.1, 1.21.1, 1.21.11, and 26.4.1**. Throw Eyes of Ender from different spots; Eye2Find measures the launch points and bearings, intersects them, and tells you where to dig in chat — with Nether portal coordinates included, optional native map waypoints, and outlier-tolerant multi-ray consensus.
+**Find a stronghold with two Eyes of Ender.** Eye2Find is a client-side Fabric mod for Minecraft Java **1.16.1, 1.16.5, 1.20.1, 1.21.1, 1.21.11, and 26.4.1**. Throw Eyes of Ender from different spots; Eye2Find measures the launch points and bearings, intersects them, and tells you where to dig in chat — with Nether portal coordinates included, per-stronghold native map waypoints, an in-game config command, and outlier-tolerant multi-ray consensus.
 
 ## What it does
 
@@ -12,8 +12,8 @@
 - After two counted eyes, shows an estimate. An optional third eye — and further eyes while the margin is still wide — tightens it. All counted eyes stay in the estimate until the margin reaches the configured threshold (default ±3 blocks).
 - With three or more eyes, the **robust multi-ray solver** prefers the largest agreeing consensus, so one eye aimed at a different stronghold is ignored instead of pulling the estimate off. If no consensus exists, the lowest-margin pair is still used.
 - `/eye2find undo` removes the most recently counted eye and can restore a search that just completed.
-- **Optional native waypoints:** if JourneyMap or Xaero's Minimap is installed, Eye2Find publishes its own stronghold marker through that mod's own waypoint system. Player-created and other mods' waypoints are never touched. Automatic updates are controlled by `create_waypoints` (default `true`); `/eye2find waypoint` updates manually. Xaero's World Map displays the marker when Xaero's Minimap is also installed.
-- **21 configurable options** in four sections: general behaviour, solver thresholds, flight capture, and display/waypoints.
+- **Per-stronghold map waypoints:** if JourneyMap or Xaero's Minimap is installed, Eye2Find publishes its own stronghold markers through that mod's own waypoint system. Each distinct stronghold gets its own waypoint; a refined estimate for the same stronghold updates its existing waypoint, while an estimate farther than `waypoint_merge_radius_blocks` (default 64 blocks) away creates a new one. If you delete one of Eye2Find's waypoints, the next estimate or `/eye2find waypoint` creates it again. Player-created and other mods' waypoints are never touched. Together with the new `waypoint_merge_radius_blocks` setting, there are **22 configurable options**.
+- **In-game config command:** `/eye2find config list` shows every setting, `get <key>` shows one value, `set <key> <value>` validates and saves a change, and `reset` restores the defaults. `create_waypoints = false` disables Eye2Find's waypoints completely, both automatic and manual.
 - Ignores other players' eyes and needs no server installation. It uses no custom rendering or server-side code.
 
 ## How to use
@@ -21,7 +21,7 @@
 1. Throw an Eye of Ender like normal and wait for `Eye 1 registered — X ..., Z ..., angle ...°.`
 2. Move away — mostly sideways — and throw a second eye. Moving 30–60 blocks sideways gives a much tighter estimate. With the default settings the next throw must be at least **16 blocks** from every registered eye.
 3. Once two eyes are counted, chat shows `Stronghold estimate — X ..., Z ... (±N blocks) · Nether X ..., Z ....` Click either coordinate pair to copy it as `X Z`.
-4. Optional: throw a third eye to narrow the estimate. If the margin is still above the threshold (default ±3 blocks), keep throwing; counted eyes are kept. `/eye2find reset` starts a new search, `/eye2find undo` removes the last counted eye, and `/eye2find waypoint` updates Eye2Find's map marker.
+4. Optional: throw a third eye to narrow the estimate. If the margin is still above the threshold (default ±3 blocks), keep throwing; counted eyes are kept. `/eye2find reset` starts a new search, `/eye2find undo` removes the last counted eye, `/eye2find waypoint` updates or recreates Eye2Find's map marker, and `/eye2find config` changes settings in-game.
 
 Example:
 
@@ -43,7 +43,11 @@ Client-side commands (alias `/e2f`):
 | `/eye2find status` | Show counted eyes, angles, the current estimate, and eyes in flight or awaiting confirmation. |
 | `/eye2find reset` | Clear the current search and start over. |
 | `/eye2find undo` | Remove the most recently counted eye; restores a just-completed search if needed. |
-| `/eye2find waypoint` | Create or update Eye2Find's own stronghold marker in JourneyMap or Xaero's Minimap. |
+| `/eye2find waypoint` | Create, update, or recreate Eye2Find's own stronghold waypoint in JourneyMap or Xaero's Minimap. Reports that waypoints are disabled when `create_waypoints = false`. |
+| `/eye2find config` or `/eye2find config list` | List all 22 settings and their current values. |
+| `/eye2find config get <key>` | Show one setting; keys work with or without their section prefix. |
+| `/eye2find config set <key> <value>` | Validate, apply, and save a setting. Boolean values accept `true`/`false` in any case. |
+| `/eye2find config reset` | Restore every setting to its default. |
 
 ## Requirements
 
@@ -58,28 +62,28 @@ Client-side commands (alias `/e2f`):
 | 1.16.5 | `0.42.0+1.16` | 8+ |
 | 1.16.1 | `0.18.0+build.387-1.16.1` | 8+ |
 
-The two classic speedrunning versions (**1.16.1** and **1.16.5**) are included, along with the current **1.21.1** leaderboard version, **1.21.11**, **1.20.1**, and the newest **26.4.1**. The unreleased 26.4.1 changes on `main` (undo, robust multi-ray consensus, optional map waypoints, `create_waypoints`, and 21 settings) are not yet ported to the older-version branches; tagged 2.0.0 jars for other versions retain the 2.0.0 feature set.
+The two classic speedrunning versions (**1.16.1** and **1.16.5**) are included, along with the current **1.21.1** leaderboard version, **1.21.11**, **1.20.1**, and the newest **26.4.1**. The undo command, robust multi-ray consensus, per-stronghold map waypoints, config command, and 22 settings are included on every version branch; the tagged 2.0.0 files on CurseForge retain the older 2.0.0 feature set.
 
-**Optional map waypoints:** [JourneyMap](https://www.curseforge.com/minecraft/mc-mods/journeymap) (26.4.1 build) or [Xaero's Minimap](https://www.curseforge.com/minecraft/mc-mods/xaeros-minimap) enables Eye2Find's own waypoint marker. Both are soft optional dependencies; Eye2Find works without them. Xaero's World Map alone cannot hold third-party waypoints; it shows Eye2Find's marker when Xaero's Minimap is also installed.
+**Optional map waypoints:** [JourneyMap](https://www.curseforge.com/minecraft/mc-mods/journeymap) (available in the 1.16.5, 1.20.1, 1.21.1, 1.21.11, and 26.4.1 builds; 1.16.1 supports Xaero's Minimap only) or [Xaero's Minimap](https://www.curseforge.com/minecraft/mc-mods/xaeros-minimap) enables Eye2Find's own per-stronghold waypoints. Both are soft optional dependencies; Eye2Find works without them. Xaero's World Map alone cannot hold third-party waypoints; it shows Eye2Find's markers when Xaero's Minimap is also installed.
 
-**Optional config editor:** [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) plus Mod Menu or Catalogue adds an in-game settings editor on **1.21.11** (Configured 2.7.4+) and **1.21.1** (Configured 2.6.3+). Configured is not required; on 26.4.1 and the other versions edit `config/eye2find-client.toml` directly. **Framework is not required** for any 2.0.0 build.
+**Optional config editor:** [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) plus Mod Menu or Catalogue adds an in-game settings editor on **1.21.11** (Configured 2.7.4+) and **1.21.1** (Configured 2.6.3+). Configured is not required; every version has `/eye2find config` and `config/eye2find-client.toml`. **Framework is not required** for any build.
 
 ## Configuration
 
-Eye2Find creates `config/eye2find-client.toml` on first launch. Edit it with any text editor, or use Configured on the supported 1.21.x builds. Values are read on the next throw; no game restart is needed. Existing configs are upgraded with new defaults automatically. Invalid, missing, or conflicting values are corrected on load (for example `minimum_flight_points` and `early_return_ticks` are clamped to `capture_ticks`, and `very_close_warning_blocks` is kept below `minimum_throw_separation`).
+Eye2Find creates `config/eye2find-client.toml` on first launch. Edit it with any text editor, use `/eye2find config` in-game, or use Configured on the supported 1.21.x builds. Values are read on the next throw and `/eye2find config set` saves immediately; no game restart is needed. Existing configs are upgraded with new defaults automatically. Invalid, missing, or conflicting values are corrected on load (for example `minimum_flight_points` and `early_return_ticks` are clamped to `capture_ticks`, and `very_close_warning_blocks` is kept below `minimum_throw_separation`); cross-field rules are re-applied after every `/eye2find config set` or `reset`.
 
-**21 options across four sections:**
+**22 options across four sections:**
 
 - **`general`:** `enable_third_eye=true`, `idle_reset_seconds=300` (0–3600), `reset_on_dimension_change=true`, `confirm_close_throws=true`, `max_eyes_per_search=0` (0–32; 0 = unlimited).
 - **`solver`:** `minimum_throw_separation=16` (4–64), `minimum_ray_angle_degrees=0.35` (0.05–10.0), `refinement_error_threshold_blocks=3.0` (0.5–32.0), `use_multi_ray_solver=true`, `multi_ray_min_eyes=3` (3–8), `minimum_usable_flight_blocks=0.5` (0.1–10.0), `very_close_warning_blocks=10.0` (0.0–64.0).
 - **`capture`:** `capture_ticks=28` (8–80), `minimum_flight_points=2` (2–8), `early_return_ticks=6` (2–40), `match_radius_blocks=6.0` (1.0–16.0).
-- **`display`:** `show_nether_coordinates=true`, `nether_coordinate_divisor=8.0` (1.0–64.0), `coordinate_precision=0` (0–2), `click_to_copy=true`, `create_waypoints=true`.
+- **`display`:** `show_nether_coordinates=true`, `nether_coordinate_divisor=8.0` (1.0–64.0), `coordinate_precision=0` (0–2), `click_to_copy=true`, `create_waypoints=true`, `waypoint_merge_radius_blocks=64.0` (8.0–512.0).
 
-The generated TOML comments explain every option and its valid range.
+`create_waypoints = false` disables waypoints entirely: no waypoint is created or updated automatically, and `/eye2find waypoint` only reports that waypoints are disabled with a hint to re-enable them (`/eye2find config set create_waypoints true`). The generated TOML comments explain every option and its valid range.
 
 ## Languages
 
-In-game chat, command help/status, `[Count it]` labels, and Configured labels/tooltips are localized for:
+In-game chat, command help/status, `[Count it]` labels, config command messages, and Configured labels/tooltips are localized for:
 
 - English (`en_us`)
 - Português (Brasil) (`pt_br`)
@@ -98,8 +102,8 @@ Pick your language in Minecraft's language menu; missing strings fall back to En
 - Nether coordinates are Overworld X/Z divided by the configured divisor (8 by default) for portal placement; they are a convenience and are rounded for display.
 - A confirmed close throw bypasses only the minimum separation. Its pairs still need a usable crossing angle; nearly parallel bearings need another eye with a different angle.
 - More throws do not guarantee a smaller margin. All accepted eyes are kept until the search completes, `max_eyes_per_search` is reached, or it is reset. A throw whose eye entity never appears times out after 60 ticks with a chat reminder.
-- Waypoints are optional. Eye2Find only creates, updates, or removes its own entries; it never edits or deletes player-created or other-mod waypoints. Xaero's World Map shows Eye2Find's marker only when Xaero's Minimap is also installed.
-- The in-game Configured editor is wired only on 1.21.11 and 1.21.1 in 2.0.0; on 26.4.1 and other versions edit the TOML config. On 1.16.1, client commands are handled by a small `LocalPlayer.chat` mixin because Fabric API 0.18 predates client commands.
+- Waypoints are optional. Estimates in the same dimension within `waypoint_merge_radius_blocks` (default 64) of a known stronghold update that stronghold's waypoint; farther estimates create a separate Eye2Find waypoint. Deleting an Eye2Find waypoint in the map mod does not disable it permanently: the next estimate or `/eye2find waypoint` recreates it. Eye2Find only creates, updates, or removes its own entries; it never edits or deletes player-created or other-mod waypoints. Xaero's World Map shows Eye2Find's markers only when Xaero's Minimap is also installed.
+- The in-game Configured editor is wired on 1.21.11 and 1.21.1. On 1.16.1, client commands are handled by a small `LocalPlayer.chat` mixin because Fabric API 0.18 predates client commands; all commands including `/eye2find config` work there, but without tab completion. Older builds than the current Xaero's Minimap releases may not expose Xaero's third-party waypoint container; Eye2Find then reports no supported map mod rather than failing.
 - Eye2Find is a client-side convenience mod. It does not change how Eyes of Ender work or bypass server rules.
 
 ## Links
