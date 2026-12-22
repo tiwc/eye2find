@@ -62,7 +62,7 @@ Client-side commands (alias `/e2f`):
 | 1.16.5 | `0.42.0+1.16` | 8+ |
 | 1.16.1 | `0.18.0+build.387-1.16.1` | 8+ |
 
-The two classic speedrunning versions (**1.16.1** and **1.16.5**) are included, along with the current **1.21.1** leaderboard version, **1.21.11**, **1.20.1**, and the newest **26.4.1**. The undo command, robust multi-ray consensus, per-stronghold map waypoints, config command, and 22 settings are included in every 2.1.1 file; the 2.1.1 patch fixes Xaero's Minimap waypoint generation in normal production instances, and older 2.0.0 files on CurseForge retain the 2.0.0 feature set.
+The two classic speedrunning versions (**1.16.1** and **1.16.5**) are included, along with the current **1.21.1** leaderboard version, **1.21.11**, **1.20.1**, and the newest **26.4.1**. The undo command, robust multi-ray consensus, per-stronghold map waypoints, config command, and 22 settings are included in every 2.1.2 file; the 2.1.1 and 2.1.2 patches fix Xaero's Minimap waypoint generation in normal production instances (2.1.2 resolves dimension-key matching), and older 2.0.0 files on CurseForge retain the 2.0.0 feature set.
 
 **Optional map waypoints:** [JourneyMap](https://www.curseforge.com/minecraft/mc-mods/journeymap) (available in the 1.16.5, 1.20.1, 1.21.1, 1.21.11, and 26.4.1 builds; 1.16.1 supports Xaero's Minimap only) or [Xaero's Minimap](https://www.curseforge.com/minecraft/mc-mods/xaeros-minimap) enables Eye2Find's own per-stronghold waypoints. Both are soft optional dependencies; Eye2Find works without them. Xaero's World Map alone cannot hold third-party waypoints; it shows Eye2Find's markers when Xaero's Minimap is also installed.
 
