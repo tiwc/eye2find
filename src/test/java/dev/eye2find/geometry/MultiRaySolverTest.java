@@ -174,6 +174,60 @@ class MultiRaySolverTest {
 	}
 
 	@Test
+	void ignoresOneOutlierAmongFourRays() {
+		double sigma = 5.0e-5;
+		Ray first = rayToTarget(0.0, 0.0, sigma);
+		Ray outlier = rayTo(50.0, 60.0, TARGET_X, TARGET_Z + 800.0, sigma);
+		Ray second = rayToTarget(80.0, 30.0, sigma);
+		Ray third = rayToTarget(10.0, 100.0, sigma);
+
+		Result result = MultiRaySolver.solve(List.of(first, outlier, second, third));
+
+		assertTrue(result.ok(), "status=" + result.status());
+		assertNotNull(result.estimate());
+		assertEquals(3, result.estimate().rayCount(), "the outlier must be dropped");
+		assertEquals(TARGET_X, result.estimate().x(), 1.0e-6);
+		assertEquals(TARGET_Z, result.estimate().z(), 1.0e-6);
+		assertTrue(result.estimate().estimatedErrorBlocks() > 0.0);
+	}
+
+	@Test
+	void allConsistentRaysJoinTheFinalFit() {
+		double sigma = 5.0e-5;
+		List<Ray> rays = List.of(
+				rayToTarget(0.0, 0.0, sigma),
+				rayToTarget(80.0, 30.0, sigma),
+				rayToTarget(10.0, 100.0, sigma),
+				rayToTarget(30.0, -70.0, sigma));
+
+		Result all = MultiRaySolver.solve(rays);
+		Result firstThree = MultiRaySolver.solve(rays.subList(0, 3));
+
+		assertTrue(all.ok(), "status=" + all.status());
+		assertTrue(firstThree.ok(), "status=" + firstThree.status());
+		assertEquals(4, all.estimate().rayCount());
+		assertEquals(TARGET_X, all.estimate().x(), 1.0e-7);
+		assertEquals(TARGET_Z, all.estimate().z(), 1.0e-7);
+		assertTrue(all.estimate().estimatedErrorBlocks() < firstThree.estimate().estimatedErrorBlocks());
+	}
+
+	@Test
+	void rejectsDisagreeingRaysWithoutAThreeRayConsensus() {
+		double sigma = 5.0e-5;
+		List<Ray> rays = List.of(
+				rayToTarget(0.0, 0.0, sigma),
+				rayToTarget(80.0, 30.0, sigma),
+				rayTo(10.0, 100.0, 1000.0, 1500.0, sigma),
+				rayTo(30.0, -70.0, 1000.0, 1500.0, sigma));
+
+		Result result = MultiRaySolver.solve(rays);
+
+		assertFalse(result.ok(), "status=" + result.status());
+		assertEquals(Status.INCONSISTENT_RAYS, result.status());
+		assertNull(result.estimate());
+	}
+
+	@Test
 	void threeThrowsAtMinimumUsableSeparationStillHelp() {
 		double sigma = 5.0e-5;
 		List<Ray> pair = List.of(

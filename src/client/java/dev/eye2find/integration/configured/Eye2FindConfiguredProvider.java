@@ -99,6 +99,12 @@ public final class Eye2FindConfiguredProvider implements IModConfigProvider {
 				}
 			}
 
+			// Clamp dependent settings before saving so conflicting combinations are corrected.
+			previous.clear();
+			for (Setting<?> setting : this.config.settings()) {
+				previous.put(setting, setting.get());
+			}
+			this.config.normalizeCrossField();
 			try {
 				this.config.save();
 			} catch (IOException exception) {
@@ -118,6 +124,7 @@ public final class Eye2FindConfiguredProvider implements IModConfigProvider {
 		public Optional<Runnable> restoreDefaultsTask() {
 			return Optional.of(() -> {
 				this.config.resetToDefaults();
+				this.config.normalizeCrossField();
 				this.config.saveQuietly();
 			});
 		}
