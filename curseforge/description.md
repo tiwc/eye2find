@@ -94,8 +94,8 @@ Pick your language in Minecraft's language menu; missing strings fall back to En
 
 ## Links
 
-- [Source code and issue tracker on GitHub](https://github.com/Lui-CEXcup/eye2find)
-- [Release changelog](https://github.com/Lui-CEXcup/eye2find/blob/main/CHANGELOG.md)
-- License: [MIT](https://github.com/Lui-CEXcup/eye2find/blob/main/LICENSE)
+- [Source code and issue tracker on GitHub](https://github.com/tiwc/eye2find)
+- [Release changelog](https://github.com/tiwc/eye2find/blob/main/CHANGELOG.md)
+- License: [MIT](https://github.com/tiwc/eye2find/blob/main/LICENSE)
 
 If Eye2Find helps you find a stronghold, a comment with your result is welcome!

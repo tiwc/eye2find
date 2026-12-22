@@ -6,8 +6,8 @@ jar attached and a matching Git tag.
 
 ## [2.0.0] - 2026-12-20
 
-[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v2.0.0) ·
-[Download all jars](https://github.com/Lui-CEXcup/eye2find/releases/tag/v2.0.0)
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v2.0.0) ·
+[Download all jars](https://github.com/tiwc/eye2find/releases/tag/v2.0.0)
 
 ### Added
 
@@ -44,8 +44,8 @@ jar attached and a matching Git tag.
 
 ## [1.1.2] - 2026-12-20
 
-[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.2) ·
-[Download eye2find-1.1.2.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar)
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v1.1.2) ·
+[Download eye2find-1.1.2.jar](https://github.com/tiwc/eye2find/releases/download/v1.1.2/eye2find-1.1.2.jar)
 
 ### Changed
 
@@ -60,8 +60,8 @@ No gameplay, config, or compatibility changes. Requirements are unchanged from 1
 
 ## [1.1.1] - 2026-12-20
 
-[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.1) ·
-[Download eye2find-1.1.1.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar)
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v1.1.1) ·
+[Download eye2find-1.1.1.jar](https://github.com/tiwc/eye2find/releases/download/v1.1.1/eye2find-1.1.1.jar)
 
 ### Changed
 
@@ -75,8 +75,8 @@ unchanged.
 
 ## [1.1.0] - 2026-12-20
 
-[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.1.0) ·
-[Download eye2find-1.1.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar)
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v1.1.0) ·
+[Download eye2find-1.1.0.jar](https://github.com/tiwc/eye2find/releases/download/v1.1.0/eye2find-1.1.0.jar)
 
 ### Added
 
@@ -110,8 +110,8 @@ unchanged.
 
 ## [1.0.0] - 2026-12-20
 
-[Release page](https://github.com/Lui-CEXcup/eye2find/releases/tag/v1.0.0) ·
-[Download eye2find-1.0.0.jar](https://github.com/Lui-CEXcup/eye2find/releases/download/v1.0.0/eye2find-1.0.0.jar)
+[Release page](https://github.com/tiwc/eye2find/releases/tag/v1.0.0) ·
+[Download eye2find-1.0.0.jar](https://github.com/tiwc/eye2find/releases/download/v1.0.0/eye2find-1.0.0.jar)
 
 Initial public release.
 
